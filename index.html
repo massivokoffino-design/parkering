@@ -2,74 +2,129 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b57b7">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Gratis parkering</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a2b);--ink:light-dark(#0b1a30,#eef4ff);--mut:light-dark(#52627a,#a9b8cf);--line:light-dark(#d9e0ea,#263a55);--blue:#0b57b7;--free:#0a8a4b;--part:#b86e00;--paid:#c22f3d;--unk:#66758c}
-*{box-sizing:border-box;min-width:0}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a2b);--soft:light-dark(#f1f4f9,#182941);--ink:light-dark(#0b1a30,#eef4ff);--mut:light-dark(#52627a,#a9b8cf);--line:light-dark(#e1e7ef,#263a55);--blue:#0b57b7;
+--free:#0a8a4b;--part:#b86e00;--paid:#c22f3d;--unk:#66758c;--tfree:light-dark(#08713d,#5fdc9c);--tpart:light-dark(#925600,#ffb95e);--tpaid:light-dark(#b02434,#ff8f9a);--tunk:light-dark(#52627a,#a9b8cf);
+--top:env(safe-area-inset-top,0px);--low:env(safe-area-inset-bottom,0px);--sheet:110px;--shade:0 2px 10px #0b1a3040}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-header{background:var(--blue);color:#fff;padding:12px 14px}
-h1{margin:0 0 10px;font-size:21px;line-height:1.1}
-form{display:flex;gap:8px}
-input,button{font:inherit;min-height:44px;border-radius:8px}
-input{flex:1;border:0;padding:0 12px;background:#fff;color:#0b1a30}
-button{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
-header button{border:0;background:#fff;color:#0b3f86;font-weight:600}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+button svg,.go svg,.drive svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 :focus-visible{outline:3px solid #ffc933;outline-offset:2px}
-main{flex:1;min-height:0;display:flex;flex-direction:column}
-#map{flex:1;min-height:180px;z-index:0}
-aside{height:48%;display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.filters{display:flex;gap:8px;padding:10px 14px;overflow-x:auto;flex:none}
-.filters button{flex:none;border-radius:22px}
-.filters [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
-#status{margin:0;padding:0 14px 8px;color:var(--mut);font-size:14px}
-ul{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
-li{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
-li>div{flex:1}
-li b,li span{display:block;overflow-wrap:anywhere}
-li span{color:var(--mut);font-size:14px}
-li .tag{color:#fff;padding:1px 9px;border-radius:5px;font-weight:600;width:max-content;max-width:100%;margin:3px 0}
-li a{color:#fff;background:var(--blue);padding:11px 13px;border-radius:8px;text-decoration:none;flex:none}
-.name{all:unset;cursor:pointer;font-weight:650;display:block}
-.name:focus-visible{outline:3px solid #ffc933}
-.free{background:var(--free)}.part{background:var(--part)}.paid{background:var(--paid)}.unk{background:var(--unk)}
-.note{margin:0;padding:8px 14px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
-@media(min-width:800px){main{flex-direction:row-reverse}aside{width:390px;height:auto;border:0;border-right:1px solid var(--line)}}
+ul{list-style:none;margin:0;padding:0}
+main{position:relative;height:100dvh;overflow:hidden}
+#map{position:absolute;inset:0;z-index:0}
+header{position:absolute;z-index:3;top:0;left:0;right:0;padding:calc(var(--top) + 10px) 0 0;pointer-events:none}
+header>*{pointer-events:auto}
+h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+form{display:flex;align-items:center;margin:0 12px;height:52px;background:var(--bg);border-radius:26px;box-shadow:var(--shade)}
+form:focus-within{outline:3px solid #ffc933}
+#q{flex:1;height:100%;border:0;background:none;outline:0;padding:0 16px 0 0;font-size:17px;appearance:none}
+#q::placeholder{color:var(--mut);opacity:1}
+form button{width:50px;height:52px;display:grid;place-items:center;color:var(--blue);border-radius:26px;flex:none}
+@media(prefers-color-scheme:dark){form button{color:#8dbdff}}
+#hits{margin:8px 12px 0;max-height:50dvh;overflow-y:auto;background:var(--bg);border-radius:18px;box-shadow:0 8px 28px #0006}
+#hits li{padding:11px 18px;min-height:52px;cursor:pointer;border-top:1px solid var(--line)}
+#hits li:first-child{border:0}
+#hits b,#hits span{display:block;overflow-wrap:anywhere}#hits span{color:var(--mut);font-size:14px}
+#hits [aria-selected=true],#hits li:active{background:var(--soft)}
+#hits:not([hidden])~*{visibility:hidden}
+.filters{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;min-height:40px;padding:0 14px 0 11px;border-radius:20px;background:var(--bg);box-shadow:var(--shade);font-size:15px;font-weight:550;display:flex;align-items:center;gap:7px;position:relative}
+.filters button::after{content:'';position:absolute;inset:-4px 0}
+.filters i{width:12px;height:12px;border-radius:50%;border:2px solid var(--c)}
+.filters [aria-pressed=true]{background:var(--c);color:#fff}
+.filters [aria-pressed=true] i{background:#fff;border-color:#fff}
+[data-f=free]{--c:var(--free)}[data-f=part]{--c:var(--part)}[data-f=paid]{--c:var(--paid)}[data-f=unk]{--c:var(--unk)}
+#here{display:block;margin:2px auto 0;min-height:44px;padding:0 18px;border-radius:22px;background:var(--blue);color:#fff;font-weight:600;font-size:15px;box-shadow:var(--shade)}
+header #maperr{pointer-events:none;margin:4px 12px 0;padding:10px 14px;border-radius:12px;background:var(--bg);box-shadow:var(--shade);font-size:14px}
+#gps{position:absolute;z-index:1;right:12px;bottom:calc(var(--sheet) + 14px);width:54px;height:54px;border-radius:50%;background:var(--bg);color:var(--blue);display:grid;place-items:center;box-shadow:var(--shade);transition:bottom .25s}
+@media(prefers-color-scheme:dark){#gps{color:#8dbdff}}
+aside{position:absolute;z-index:2;left:0;right:0;bottom:0;height:var(--sheet);background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -3px 16px #0b1a3038;display:flex;flex-direction:column;overflow:hidden;transition:height .25s;contain:layout paint}
+.full #gps{visibility:hidden}
+.drag aside,.drag #gps,.drag .leaflet-bottom{transition:none}
+#head{flex:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding-bottom:12px}
+#grip{display:block;width:100%;height:24px;position:relative}
+#grip::after{content:'';position:absolute;left:50%;top:9px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:light-dark(#c3ccd9,#4a5f7d)}
+#status{margin:0;padding:0 18px;font-weight:650;font-size:17px;line-height:1.3}
+#sub{margin:2px 0 0;padding:0 18px;color:var(--mut);font-size:14px}
+.busy #grip::after{animation:busy 1s infinite alternate ease-in-out;background:var(--blue)}
+@keyframes busy{from{translate:-26px}to{translate:26px}}
+#list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(var(--low) + 12px)}
+#list li{display:flex;gap:12px;align-items:center;padding:12px 12px 12px 18px;border-top:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 92px}
+#list .open{flex:1;text-align:start;min-height:56px}
+.open b,.open span{display:block;overflow-wrap:anywhere}
+.open span{color:var(--mut);font-size:14px}
+.open .now,#detail .now{font-weight:650;font-size:15px}
+.now.free{color:var(--tfree)}.now.part{color:var(--tpart)}.now.paid{color:var(--tpaid)}.now.unk{color:var(--tunk)}
+em{font-style:normal}em.old{color:var(--tpart);font-weight:600}
+.go{flex:none;width:48px;height:48px;border-radius:50%;background:light-dark(#e4eefb,#1d3557);color:light-dark(#0b57b7,#a9ccff);display:grid;place-items:center}
+#detail{flex:1;overflow-y:auto;padding:0 18px calc(var(--low) + 16px)}
+#detail h2{margin:0;font-size:21px;line-height:1.2;padding-inline-end:52px;overflow-wrap:anywhere}
+#detail .now{margin:6px 0 0;font-size:17px}
+#detail>p:not(.now){margin:4px 0 0;color:var(--mut);font-size:15px}
+#detail dl{margin:14px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:16px}
+#detail dt{color:var(--mut)}#detail dd{margin:0;overflow-wrap:anywhere}
+#detail .drive{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:26px;background:var(--blue);color:#fff;font-weight:650;font-size:17px;text-decoration:none}
+#close{position:absolute;right:12px;top:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);z-index:1}
+.note{margin:0;padding:12px 18px 0;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+#detail .note{padding:12px 0 0;border:0}
 .p{display:grid!important;place-items:center;border-radius:6px;border:2px solid #fff;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 1px 4px #0006}
+.p.free{background-color:var(--free)}.p.part{background-color:var(--part)}.p.paid{background-color:var(--paid)}.p.unk{background-color:var(--unk)}
 .far .p{font-size:0;border:0;box-shadow:none;border-radius:50%;background-clip:content-box;padding:8px}
 .far .p.street{display:none!important}
-li.sel{box-shadow:inset 0 0 0 3px var(--blue)}
-.leaflet-container{background:#eef1f4}.leaflet-tile-pane{opacity:.55}
-header{position:relative;z-index:2}
-#hits{position:absolute;left:14px;right:14px;top:calc(100% - 8px);max-height:55vh;flex:none;background:var(--bg);color:var(--ink);border-radius:8px;box-shadow:0 8px 28px #0006}
-#hits li{display:block;padding:10px 14px;min-height:44px;cursor:pointer}
-#hits li:first-child{border-top:0}
-#hits [aria-selected=true],#hits li:active{background:light-dark(#dfeafa,#1d3557)}
-li strong{display:block;font-size:15px}li em{font-style:normal}li em.old{color:light-dark(#a04300,#ffb169);font-weight:600}
+.leaflet-container{background:#eef1f4;font:inherit}.leaflet-tile-pane{opacity:.55}
+.leaflet-bottom{bottom:var(--sheet);transition:bottom .25s}
+.leaflet-control-attribution{font-size:10px!important;max-width:calc(100vw - 84px)}
+.leaflet-bottom.leaflet-right{right:auto;left:0}
+.leaflet-control-zoom{display:none}
+@media(min-width:800px){
+header{width:400px;right:auto;background:var(--blue);padding-bottom:4px;height:170px}
+h1{position:static;width:auto;height:auto;clip-path:none;color:#fff;font-size:22px;line-height:1.1;margin:4px 16px 12px}
+#here{position:fixed;left:calc(50vw + 200px);top:14px;translate:-50%;margin:0}
+#map{left:400px}aside{top:170px;width:400px;height:auto!important;border-radius:0;right:auto;box-shadow:none;border-right:1px solid var(--line)}
+#grip{height:12px;pointer-events:none}#grip::after{display:none}#head{cursor:default}
+.busy #status::after{content:' …'}
+.leaflet-bottom{bottom:0}.leaflet-control-zoom{display:block}.leaflet-top{top:0}#gps{bottom:34px}
+.leaflet-bottom.leaflet-right{right:0;left:auto}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<main id="app">
+<div id="map"></div>
 <header>
 <h1>Gratis parkering</h1>
-<form id="form"><input id="q" type="search" placeholder="Adresse eller sted" aria-label="Adresse eller sted" required autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"><button>Søk</button><button type="button" id="gps">Nær meg</button></form>
+<form id="form"><button aria-label="Søk"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg></button><input id="q" type="search" placeholder="Hvor skal du parkere?" aria-label="Adresse eller sted" required autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"></form>
 <ul id="hits" role="listbox" aria-label="Forslag" hidden></ul>
-</header>
-<main>
-<p id="maperr" class="note" role="alert" hidden>Kartet blir blokkert her. Åpne siden fra nettadressen i Safari eller Chrome, ikke fra filen i chatten.</p>
-<div id="map"></div>
-<aside>
 <div class="filters" id="filters">
-<button data-f="free" aria-pressed="true">Gratis nå</button>
-<button data-f="part" aria-pressed="true">Gratis til andre tider</button>
-<button data-f="unk" aria-pressed="false">Ukjent pris</button>
-<button data-f="paid" aria-pressed="false">Betalt</button>
+<button data-f="free" aria-pressed="true"><i></i>Gratis nå</button>
+<button data-f="part" aria-pressed="true"><i></i>Gratis senere</button>
+<button data-f="unk" aria-pressed="false"><i></i>Ukjent pris</button>
+<button data-f="paid" aria-pressed="false"><i></i>Betalt</button>
 </div>
-<p id="status" role="status">Trykk på kartet der du vil parkere, søk etter et sted, eller bruk «Nær meg».</p>
+<button id="here" hidden>Søk i dette området</button>
+<p id="maperr" role="alert" hidden>Kartet blir blokkert her. Åpne siden fra nettadressen i Safari eller Chrome, ikke fra filen i chatten.</p>
+</header>
+<button id="gps" aria-label="Finn parkering nær meg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v3.5M12 18.500V22M2 12h3.500M18.500 12H22"/></svg></button>
+<aside id="sheet">
+<div id="head"><button id="grip" aria-label="Vis mer eller mindre av listen"></button>
+<div id="sum"><p id="status" role="status">Finn parkering</p><p id="sub">Trykk på kartet, søk, eller bruk knappen for «nær meg».</p></div></div>
+<button id="close" aria-label="Tilbake til listen" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<div id="detail" hidden></div>
 <ul id="list"></ul>
-<button id="here" style="margin:8px 14px;flex:none">Søk her på kartet</button>
-<p class="note">Datoen gjelder siste endring i kartet, ikke nødvendigvis prisen. Skiltet gjelder alltid.</p>
 </aside>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -81,7 +136,7 @@ const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.priva
 const LABEL={free:'Gratis',part:'Gratis til visse tider',paid:'Betalt',unk:'Ukjent pris'};
 const COLOR={free:'#0a8a4b',part:'#b86e00',paid:'#c22f3d',unk:'#66758c'};
 const TYPE={street_side:'Gateparkering',lane:'Gateparkering',underground:'Parkeringskjeller','multi-storey':'Parkeringshus',surface:'Parkeringsplass',rooftop:'Takparkering'};
-const map=L.map('map').setView([64.5,12.5],4);
+const map=L.map('map').setView([64.5,12.5],innerWidth<800?4:5);
 const credit='Parkering © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const tiles=L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',{maxZoom:19,maxNativeZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a> | '+credit}).addTo(map);
 let okTiles=0, badTiles=0, backup=false;
@@ -96,8 +151,45 @@ tiles.on('tileload',()=>okTiles++).on('tileerror',()=>{
 const layer=L.layerGroup().addTo(map);
 const size=()=>{const z=map.getZoom(),c=map.getContainer().classList;c.toggle('far',z<18)};
 map.on('zoomend',size); size();
-let fetched='', spots=[], center=null, run=0, loaded=false;
-const say=t=>$('status').textContent=t;
+let tap=0, fetched='', spots=[], center=null, run=0, loaded=false;
+const say=(t,sub='',busy=false)=>{$('status').textContent=t;$('sub').textContent=sub;$('app').classList.toggle('busy',busy);if(state==='peek')snap('peek')};
+// --- the sheet at the bottom: peek, half, full, or as tall as the chosen place needs ---
+let state='peek', sel=null, looked=false;
+const wide=()=>innerWidth>=800, tall=()=>$('app').clientHeight;
+function heightOf(x){
+  const low=parseFloat(getComputedStyle($('list')).paddingBottom)-12||0;
+  if(x==='peek')return $('head').offsetHeight+low;
+  if(x==='full')return tall()-document.querySelector('.filters').getBoundingClientRect().bottom;
+  if(x==='detail'){const d=$('detail');d.style.flex='none';const h=d.offsetHeight;d.style.flex='';return Math.min($('head').offsetHeight+h,tall()*.62)}
+  return Math.round(tall()*.44);
+}
+function setSheet(h){$('app').style.setProperty('--sheet',h+'px')}
+function snap(x){state=x;$('app').classList.toggle('full',x==='full');$('grip').setAttribute('aria-expanded',x!=='peek');setSheet(heightOf(x))}
+// the part of the map that is not covered
+function pads(){return wide()?[0,0]:[document.querySelector('.filters').getBoundingClientRect().bottom,Math.min(heightOf(state),tall()*.62)]}
+function focusOn(ll,z){const [a,b]=pads();map.setView(map.unproject(map.project(ll,z).add([0,(b-a)/2]),z),z,{animate:false})}
+function visibleCentre(){const [a,b]=pads(),m=map.getSize();return map.containerPointToLatLng([m.x/2,(a+m.y-b)/2])}
+{
+  let from=null;
+  const head=$('head');
+  head.onpointerdown=e=>{if(wide())return;from={y:e.clientY,h:$('sheet').offsetHeight,moved:false,t:e.timeStamp,last:e.clientY,v:0};head.setPointerCapture(e.pointerId)};
+  head.onpointermove=e=>{
+    if(!from)return; const dy=from.y-e.clientY; if(!from.moved&&Math.abs(dy)<6)return;
+    from.moved=true; $('app').classList.add('drag');
+    from.v=(from.last-e.clientY)/Math.max(1,e.timeStamp-from.t); from.last=e.clientY; from.t=e.timeStamp;
+    setSheet(Math.max(heightOf('peek'),Math.min(heightOf('full'),from.h+dy)));
+  };
+  head.onpointerup=head.onpointercancel=e=>{
+    if(!from)return; const {moved,v}=from, h=$('sheet').offsetHeight; from=null; $('app').classList.remove('drag');
+    if(!moved){if(e.type==='pointerup')cycle();return}
+    if(sel){h<heightOf('detail')-60||v<-.5?choosePlace(null):snap(h>heightOf('detail')+80?'full':'detail');return}
+    const steps=['peek','half','full'], near=steps.reduce((a,b)=>Math.abs(heightOf(b)-h)<Math.abs(heightOf(a)-h)?b:a), i=steps.indexOf(near);
+    snap(v>.5?steps.find(x=>heightOf(x)>h)||'full':v<-.5?[...steps].reverse().find(x=>heightOf(x)<h)||'peek':near);
+  };
+  const cycle=()=>sel?choosePlace(null):snap(state==='peek'?'half':state==='half'?'full':'half');
+  $('grip').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cycle()}};
+  addEventListener('resize',()=>{snap(state);map.invalidateSize()});
+}
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 
 function kind(t){
@@ -121,8 +213,8 @@ function details(t){
   if(t['maxstay:conditional'])d.push('Maks tid: '+no(t['maxstay:conditional']));
   if(t.access==='customers')d.push('Kun for kunder');
   if(t.description){const i=t.description.search(/pris:/i);d.push(t.description.slice(Math.max(i,0)).replace(/'/g,'').slice(0,160))}
-  if(t.capacity)d.push(t.capacity+' plasser');
-  return d.join(' · ');
+  if(t.capacity)d.push(t.capacity+(t.capacity==='1'?' plass':' plasser'));
+  return d;
 }
 const SHUT='^(private|no|permit|residents|employees)$', STREET=/^(lane|street_side|on_kerb|half_on_kerb|shoulder|yes)$/;
 const pts=g=>(g||[]).filter(Boolean).map(p=>[p.lat,p.lon]);
@@ -177,7 +269,7 @@ async function overpass(lat,lon,id){
   // the free servers are often busy for a few seconds: take turns, with a pause between rounds
   for(let n=0;n<8&&id===run;n++){
     const s=SERVERS[n%SERVERS.length];
-    if(n&&n%SERVERS.length===0){say('Dataserveren er opptatt, prøver igjen …');await new Promise(r=>setTimeout(r,5000));if(id!==run)break}
+    if(n&&n%SERVERS.length===0){say('Dataserveren er opptatt','Prøver igjen av seg selv …',true);await new Promise(r=>setTimeout(r,5000));if(id!==run)break}
     const c=new AbortController(), timer=setTimeout(()=>c.abort(),25000);
     try{
       const r=await fetch(s,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});
@@ -269,7 +361,7 @@ function setNow(x,now=new Date()){
 }
 // follows the clock while the page is open; waits if a price box is being read
 function tick(){
-  if(!spots.length||document.querySelector('.leaflet-popup'))return;
+  if(!spots.length||$('app').classList.contains('drag'))return;
   const before=spots.map(x=>x.label+x.until).join();
   spots.forEach(x=>setNow(x));
   if(spots.map(x=>x.label+x.until).join()!==before){const y=$('list').scrollTop;render();$('list').scrollTop=y}
@@ -289,11 +381,12 @@ const isOld=d=>Date.now()-d>4*365.25*864e5;
 function fetchedText(){
   const d=new Date(fetched); if(!fetched||isNaN(d))return '';
   const today=d.toDateString()===new Date().toDateString();
-  return ` Kartdata fra ${today?'i dag':d.toLocaleDateString('nb',{day:'numeric',month:'short',year:'numeric'})} kl. ${d.toLocaleTimeString('nb',{hour:'2-digit',minute:'2-digit'})}.`;
+  return ` · kartdata fra ${today?'i dag':d.toLocaleDateString('nb',{day:'numeric',month:'short',year:'numeric'})} kl. ${d.toLocaleTimeString('nb',{hour:'2-digit',minute:'2-digit'})}`;
 }
 async function load(lat,lon,zoom=17){
-  const id=++run; center=L.latLng(lat,lon); spots=[]; loaded=false; render();
-  map.setView(center,zoom); say('Henter parkeringsplasser …');
+  const id=++run; center=L.latLng(lat,lon); spots=[]; loaded=false; choosePlace(null,true); render();
+  if(!looked){looked=true;snap('half')}
+  focusOn(center,zoom); $('here').hidden=true; say('Leter etter parkering …','',true);
   try{
     const found=await overpass(lat,lon,id);
     if(id!==run)return;
@@ -302,37 +395,69 @@ async function load(lat,lon,zoom=17){
       return setNow({...s,lat:p.lat,lon:p.lng,d:near});
     }).filter(s=>s.d<=R+50).sort((a,b)=>a.d-b.d);
     loaded=true; render();
-  }catch{ if(id===run)say('Fikk ikke hentet data nå. Vent litt og prøv igjen.'); }
+  }catch{ if(id===run)say('Fikk ikke hentet parkering','Vent litt og prøv igjen.'); }
+}
+const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.500 18-3-7.500L3 10.500z"/></svg>';
+const nameOf=s=>s.t.name||TYPE[s.t.parking]||'Parkeringsplass';
+const far=s=>(s.d<1000?Math.round(s.d/10)*10+' m':(s.d/1000).toFixed(1).replace('.',',')+' km')+' unna';
+const dated=s=>s.when?el('em',`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`,isOld(s.when)?'old':''):'Ukjent dato';
+// "Gratis nå, til kl. 20:00" on one line
+const nowText=s=>s.until?s.label+', '+s.until.replace(/^Gratis /,s.k==='part'?'gratis ':''):s.label;
+function driveLink(s,cls){
+  const a=el('a','',cls); a.innerHTML=ICON; a.target='_blank'; a.rel='noopener';
+  a.href=`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${s.lat},${s.lon}`; return a;
+}
+function mark(s,on){s?.shape?.setStyle(s.area?{weight:on?6:3,fillOpacity:on?.55:.32}:{weight:on?12:7});if(on)s?.shape?.bringToFront()}
+// shows one place in the sheet, or the list again
+function choosePlace(s,quiet){
+  const had=sel; mark(sel,false); sel=s;
+  $('detail').hidden=$('close').hidden=!s; $('sum').hidden=$('list').hidden=!!s;
+  if(!s){if(had&&!quiet)snap('half');return}
+  mark(s,true);
+  const dl=el('dl'), notes=[];
+  for(const x of details(s.t)){
+    const m=/^(Pris|Avgift|Maks tid): ([^]*)$/.exec(x);
+    m?dl.append(el('dt',m[1]),el('dd',m[2])):/plass(er)?$/.test(x)&&x.length<20?dl.append(el('dt','Størrelse'),el('dd',x)):notes.push(x);
+  }
+  const line=el('p',far(s)+' · '); line.append(dated(s));
+  const go=driveLink(s,'drive'); go.append('Kjør hit');
+  $('detail').replaceChildren(el('h2',nameOf(s)),el('p',nowText(s),'now '+s.k),line,...notes.map(x=>el('p',x)),dl,go,el('p','Datoen gjelder siste endring i kartet, ikke nødvendigvis prisen. Skiltet gjelder alltid.','note'));
+  $('detail').scrollTop=0;
+  snap('detail');
+}
+// makes sure the chosen place is in the uncovered part of the map
+function reveal(s,zoomIn){
+  const ll=L.latLng(s.lat,s.lon), [a,b]=pads(), m=map.getSize(), p=map.latLngToContainerPoint(ll);
+  if(zoomIn)focusOn(ll,s.shape?Math.max(16,Math.min(18,map.getBoundsZoom(s.shape.getBounds(),false,[40,a+b+40]))):18);
+  else if(p.y<a+30||p.y>m.y-b-40||p.x<30||p.x>m.x-30)focusOn(ll,map.getZoom());
 }
 function render(){
-  layer.clearLayers(); $('list').replaceChildren();
-  if(center)L.circleMarker(center,{radius:6,color:'#fff',weight:3,fillColor:'#0b57b7',fillOpacity:1,interactive:false}).addTo(layer);
+  const keep=sel; layer.clearLayers(); $('list').replaceChildren();
+  if(center)L.circleMarker(center,{radius:7,color:'#fff',weight:3,fillColor:'#0b57b7',fillOpacity:1,interactive:false}).addTo(layer);
   const on=new Set([...document.querySelectorAll('[data-f][aria-pressed=true]')].map(b=>b.dataset.f));
+  for(const b of document.querySelectorAll('[data-f]')){const n=spots.filter(s=>s.k===b.dataset.f).length;b.lastChild.textContent=b.textContent.replace(/ \d+$/,'')+(loaded?' '+n:'')}
   const show=spots.filter(s=>on.has(s.k));
-  if(loaded)say(show.length?`${show.length} av ${spots.length} plasser innen ${(R/1000).toLocaleString('nb')} km. Nærmest først.${fetchedText()}`:spots.length?`Ingen treff med disse filtrene. ${spots.length} andre plasser er funnet, prøv «Ukjent pris» eller «Betalt».`:'Ingen parkeringsplasser er registrert her. Flytt kartet og søk på nytt.');
+  if(loaded)show.length?say(`${show.length} ${show.length===1?'plass':'plasser'} i nærheten`,`Innen ${(R/1000).toLocaleString('nb')} km${fetchedText()}`):spots.length?say('Ingen treff med disse filtrene',`${spots.length} andre plasser er funnet. Slå på flere filtre øverst.`):say('Ingen parkering registrert her','Flytt kartet og prøv et annet sted.');
+  const rows=[];
   for(const s of show){
-    const name=s.t.name||TYPE[s.t.parking]||'Parkeringsplass', info=details(s.t);
-    const pop=el('div'); pop.append(el('b',name),el('br'),s.label+(s.until?' · '+s.until:''),...(info?[el('br'),info]:[])); if(s.when)pop.append(el('br'),`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`);
-    const li=el('li'), c=COLOR[s.k];
-    const shape=s.area?L.polygon(s.area,{color:c,weight:3,fillColor:c,fillOpacity:.32,bubblingMouseEvents:false}):s.line?L.polyline(s.line,{color:c,weight:7,opacity:.9,bubblingMouseEvents:false}):null;
-    const m=L.marker([s.lat,s.lon],{icon:L.divIcon({className:'p '+s.k+(s.t.street?' street':''),html:'P',iconSize:[26,26]}),keyboard:false,title:name}).bindPopup(pop).addTo(layer);
-    if(shape){
-      if(s.line)L.polyline(s.line,{color:'#fff',weight:11,interactive:false}).addTo(layer);
-      shape.addTo(layer).on('click',()=>m.openPopup());
-    }
-    m.on('popupopen',()=>{shape?.setStyle(s.area?{weight:6,fillOpacity:.5}:{weight:11});li.classList.add('sel');li.scrollIntoView({block:'nearest'})});
-    m.on('popupclose',()=>{shape?.setStyle(s.area?{weight:3,fillOpacity:.32}:{weight:7});li.classList.remove('sel')});
-    const box=el('div'), b=el('button',name,'name'), a=el('a','Kjør');
-    b.onclick=()=>{shape?map.fitBounds(shape.getBounds(),{maxZoom:18,padding:[40,40],animate:false}):map.setView([s.lat,s.lon],18,{animate:false});m.openPopup()};
-    a.href=`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${s.lat},${s.lon}`; a.target='_blank'; a.rel='noopener';
-    a.setAttribute('aria-label','Kjør til '+name);
-    const line=el('span',(s.d<1000?Math.round(s.d/10)*10+' m':(s.d/1000).toFixed(1).replace('.',',')+' km')+' unna · ');
-    line.append(s.when?el('em',`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`,isOld(s.when)?'old':''):'Ukjent dato',info?' · '+info:'');
-    box.append(b,el('span',s.label,'tag '+s.k),...(s.until?[el('strong',s.until)]:[]),line);
-    li.append(box,a); $('list').append(li);
+    const name=nameOf(s), c=COLOR[s.k];
+    s.shape=s.area?L.polygon(s.area,{color:c,weight:3,fillColor:c,fillOpacity:.32,bubblingMouseEvents:false}):s.line?L.polyline(s.line,{color:c,weight:7,opacity:.9,bubblingMouseEvents:false}):null;
+    const pickIt=()=>{clearTimeout(tap);choosePlace(s);reveal(s)};
+    if(s.line)L.polyline(s.line,{color:'#fff',weight:11,interactive:false}).addTo(layer);
+    s.shape?.addTo(layer).on('click',pickIt);
+    L.marker([s.lat,s.lon],{icon:L.divIcon({className:'p '+s.k+(s.t.street?' street':''),html:'P',iconSize:[26,26]}),keyboard:false,title:name}).on('click',pickIt).addTo(layer);
+    const li=el('li'), b=el('button','','open'), line=el('span',far(s)+' · '), few=details(s.t).filter(x=>!/^(Pris|Avgift)/.test(x)&&x.length<45);
+    line.append(dated(s));
+    b.append(el('b',name),el('span',nowText(s),'now '+s.k),line,...(few.length?[el('span',few.join(' · '))]:[]));
+    b.onclick=()=>{choosePlace(s);reveal(s,true)};
+    const a=driveLink(s,'go'); a.setAttribute('aria-label','Kjør til '+name);
+    li.append(b,a); rows.push(li);
   }
+  if(rows.length)rows.push(el('li','Datoen gjelder siste endring i kartet, ikke nødvendigvis prisen. Skiltet gjelder alltid.','note'));
+  $('list').append(...rows);
+  if(keep&&show.includes(keep)){const old=state;choosePlace(keep);if(old==='full')snap('full')}else if(keep)choosePlace(null);
 }
-$('filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');render()};
+$('filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');render();b.scrollIntoView({block:'nearest',inline:'nearest'})};
 // suggestions while typing, from Kartverket's address and place name registers
 const SKIP=/^adressenavn|^kommune$|^fylke|utmark|skar$|rygg$|fjord|farled|skipslei|elv|bekk|vann|tjern|hav(?!n)|sund|grunne|skjær|bre$|myr|ås$|fjell|haug|dal$|foss|bukt|vik$|nes$|båe|holme/i, TOWN=/^(by|tettsted|bydel|kommune|tettbebyggelse|bygdelag)/i;
 const nice=w=>w.toLocaleLowerCase('nb').replace(/(^|[\s-])\p{L}/gu,c=>c.toLocaleUpperCase('nb')).replace(/ I /g,' i ');
@@ -383,7 +508,7 @@ $('q').onkeydown=e=>{
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('header'))stopTyping()});
 $('form').onsubmit=async e=>{
   e.preventDefault(); if(pick>=0)return choose(hits[pick]);
-  stopTyping(); $('q').blur(); const id=++run; say('Søker …');
+  stopTyping(); $('q').blur(); const id=++run; say('Søker …','',true);
   const q=$('q').value.trim();
   const ask=async(url,args)=>{const r=await fetch(url+'?'+new URLSearchParams(args),{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;return r.json()};
   const osm=async()=>{const [p]=await ask('https://nominatim.openstreetmap.org/search',{q,format:'json',limit:1,countrycodes:'no','accept-language':'nb'});return p&&[+p.lat,+p.lon]};
@@ -398,28 +523,30 @@ $('form').onsubmit=async e=>{
     }catch{}
     if(id!==run)return;
   }
-  say(answered?'Fant ikke stedet. Prøv med by i tillegg.':'Søket svarte ikke. Prøv igjen om litt.');
+  answered?say('Fant ikke stedet','Prøv å skrive byen i tillegg.'):say('Søket svarte ikke','Prøv igjen om litt.');
 };
 $('gps').onclick=()=>{
-  if(!navigator.geolocation)return say('Nettleseren støtter ikke posisjon. Søk etter en adresse.');
-  const id=++run; say('Finner posisjonen din …');
-  navigator.geolocation.getCurrentPosition(p=>{if(id===run)load(p.coords.latitude,p.coords.longitude)},()=>{if(id===run)say('Fikk ikke posisjonen. Gi tilgang i nettleseren, eller søk etter en adresse.')},{enableHighAccuracy:true,timeout:12000});
+  if(!navigator.geolocation)return say('Nettleseren støtter ikke posisjon','Søk etter en adresse i stedet.');
+  const id=++run; say('Finner posisjonen din …','',true);
+  navigator.geolocation.getCurrentPosition(p=>{if(id===run)load(p.coords.latitude,p.coords.longitude)},()=>{if(id===run)say('Fikk ikke posisjonen din','Gi tilgang i nettleseren, eller søk etter en adresse.')},{enableHighAccuracy:true,timeout:12000});
 };
 // tap the map to look for parking there; the wait leaves double taps to the zoom,
-// and a tap that only closes a popup does not start a search
-let tap=0, popupWasOpen=false;
-map.on('popupclose',()=>{popupWasOpen=true;setTimeout(()=>popupWasOpen=false,50)});
+// and a tap beside a chosen place only goes back to the list
 map.on('click',e=>{
   clearTimeout(tap);
-  if(popupWasOpen){popupWasOpen=false;return}
+  if(sel)return choosePlace(null);
   tap=setTimeout(()=>{
     const z=map.getZoom();
-    if(z<12){map.setView(e.latlng,Math.min(z+4,14));say('Trykk en gang til for å velge nøyaktig sted.')}
+    if(z<12){focusOn(e.latlng,Math.min(z+4,14));say('Trykk en gang til','Da velger du nøyaktig sted.')}
     else load(e.latlng.lat,e.latlng.lng,Math.max(z,16));
   },280);
 });
 map.on('dblclick zoomstart dragstart',()=>clearTimeout(tap));
-$('here').onclick=()=>{const c=map.getCenter();map.getZoom()<11?say('Zoom inn på et sted først.'):load(c.lat,c.lng)};
+// offer a new search once the map has been moved well away from the last one
+map.on('moveend',()=>$('here').hidden=!center||map.getZoom()<13||visibleCentre().distanceTo(center)<R*.5);
+$('here').onclick=()=>{const c=visibleCentre();load(c.lat,c.lng,Math.max(map.getZoom(),15))};
+$('close').onclick=()=>choosePlace(null);
+snap('peek');
 }
 </script>
 </body>
