@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gratis parkering</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a2b);--ink:light-dark(#0b1a30,#eef4ff);--mut:light-dark(#52627a,#a9b8cf);--line:light-dark(#d9e0ea,#263a55);--blue:#0b57b7;--free:#0a8a4b;--part:#b86e00;--paid:#c22f3d;--unk:#66758c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header{background:var(--blue);color:#fff;padding:12px 14px}
+h1{margin:0 0 10px;font-size:21px;line-height:1.1}
+form{display:flex;gap:8px}
+input,button{font:inherit;min-height:44px;border-radius:8px}
+input{flex:1;border:0;padding:0 12px;background:#fff;color:#0b1a30}
+button{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+header button{border:0;background:#fff;color:#0b3f86;font-weight:600}
+:focus-visible{outline:3px solid #ffc933;outline-offset:2px}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+#map{flex:1;min-height:180px;z-index:0}
+aside{height:48%;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.filters{display:flex;gap:8px;padding:10px 14px;overflow-x:auto;flex:none}
+.filters button{flex:none;border-radius:22px}
+.filters [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#status{margin:0;padding:0 14px 8px;color:var(--mut);font-size:14px}
+ul{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+li{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+li>div{flex:1}
+li b,li span{display:block;overflow-wrap:anywhere}
+li span{color:var(--mut);font-size:14px}
+li .tag{color:#fff;padding:1px 9px;border-radius:5px;font-weight:600;width:max-content;max-width:100%;margin:3px 0}
+li a{color:#fff;background:var(--blue);padding:11px 13px;border-radius:8px;text-decoration:none;flex:none}
+.name{all:unset;cursor:pointer;font-weight:650;display:block}
+.name:focus-visible{outline:3px solid #ffc933}
+.free{background:var(--free)}.part{background:var(--part)}.paid{background:var(--paid)}.unk{background:var(--unk)}
+.note{margin:0;padding:8px 14px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+@media(min-width:800px){main{flex-direction:row-reverse}aside{width:390px;height:auto;border:0;border-right:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+<h1>Gratis parkering</h1>
+<form id="form"><input id="q" type="search" placeholder="Adresse eller sted" aria-label="Adresse eller sted" required><button>Søk</button><button type="button" id="gps">Nær meg</button></form>
+</header>
+<main>
+<p id="maperr" class="note" role="alert" hidden>Kartet blir blokkert her. Åpne siden fra nettadressen i Safari eller Chrome, ikke fra filen i chatten.</p>
+<div id="map"></div>
+<aside>
+<div class="filters" id="filters">
+<button data-f="free" aria-pressed="true">Gratis</button>
+<button data-f="part" aria-pressed="true">Gratis til visse tider</button>
+<button data-f="unk" aria-pressed="false">Ukjent pris</button>
+<button data-f="paid" aria-pressed="false">Betalt</button>
+</div>
+<p id="status" role="status">Søk etter et sted, eller trykk «Nær meg».</p>
+<ul id="list"></ul>
+<button id="here" style="margin:8px 14px;flex:none">Søk her på kartet</button>
+<p class="note">Kartdata kan være feil eller utdatert. Skiltet på stedet gjelder alltid.</p>
+</aside>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+if(!window.L)document.getElementById('maperr').hidden=false;
+else{
+const $=i=>document.getElementById(i), R=1200;
+const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const LABEL={free:'Gratis',part:'Gratis til visse tider',paid:'Betalt',unk:'Ukjent pris'};
+const COLOR={free:'#0a8a4b',part:'#b86e00',paid:'#c22f3d',unk:'#66758c'};
+const TYPE={street_side:'Gateparkering',lane:'Gateparkering',underground:'Parkeringskjeller','multi-storey':'Parkeringshus',surface:'Parkeringsplass',rooftop:'Takparkering'};
+const map=L.map('map').setView([64.5,12.5],4);
+const credit='Parkering © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const tiles=L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',{maxZoom:19,maxNativeZoom:18,attribution:'© <a href="https://www.kartverket.no/">Kartverket</a> | '+credit}).addTo(map);
+let okTiles=0, badTiles=0, backup=false;
+tiles.on('tileload',()=>okTiles++).on('tileerror',()=>{
+  if(okTiles||backup||++badTiles<3)return;
+  backup=true; map.removeLayer(tiles);
+  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'Kart og p'+credit.slice(1)});
+  let ok=0,bad=0;
+  osm.on('tileload',()=>{ok++;$('maperr').hidden=true}).on('tileerror',()=>{if(!ok&&++bad>2)$('maperr').hidden=false});
+  osm.addTo(map);
+});
+const layer=L.layerGroup().addTo(map);
+let spots=[], center=null, run=0, loaded=false;
+const say=t=>$('status').textContent=t;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+
+function kind(t){
+  const c=t['fee:conditional']||'';
+  if(t['parking:condition:default']==='free'&&t['parking:condition:time_interval'])return 'part';
+  if(t.fee==='no')return /yes/.test(c)?'part':'free';
+  if(t.fee==='yes')return /no/.test(c)?'part':'paid';
+  if(t.fee)return 'part';
+  return t.charge?'paid':'unk';
+}
+const NO={Mo:'man',Tu:'tir',We:'ons',Th:'tor',Fr:'fre',Sa:'lør',Su:'søn',PH:'helligdag',hours:'timer',hour:'time',minutes:'min',yes:'ja',no:'nei',off:'nei'};
+const no=v=>v.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|hours?|minutes|yes|no|off)\b/g,w=>NO[w]).replace(/;\s*/g,', ');
+function details(t){
+  const d=[];
+  if(+t['capacity:disabled']>0&&t['capacity:disabled']===t.capacity)d.push('Kun med HC-kort');
+  if(t['parking:condition:time_interval'])d.push('Avgift: '+no(t['parking:condition:time_interval']));
+  if(t.charge)d.push('Pris: '+t.charge);
+  if(t.fee&&!['yes','no'].includes(t.fee))d.push('Avgift: '+no(t.fee));
+  if(t['fee:conditional'])d.push('Avgift: '+no(t['fee:conditional']));
+  if(t.maxstay&&!['no','none'].includes(t.maxstay))d.push('Maks tid: '+no(t.maxstay));
+  if(t['maxstay:conditional'])d.push('Maks tid: '+no(t['maxstay:conditional']));
+  if(t.access==='customers')d.push('Kun for kunder');
+  if(t.description)d.push(t.description.slice(0,200));
+  if(t.capacity)d.push(t.capacity+' plasser');
+  return d.join(' · ');
+}
+async function overpass(lat,lon){
+  const q=`[out:json][timeout:20];nwr["amenity"="parking"]["access"!~"^(private|no|permit|residents|employees)$"](around:${R},${lat.toFixed(5)},${lon.toFixed(5)});out center tags;`;
+  for(const s of SERVERS){
+    const c=new AbortController(), timer=setTimeout(()=>c.abort(),25000);
+    try{
+      const r=await fetch(s,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});
+      if(!r.ok)continue;
+      const j=await r.json();
+      if(j.remark&&!j.elements.length)continue;
+      return j.elements;
+    }catch{}finally{clearTimeout(timer)}
+  }
+  throw 0;
+}
+async function load(lat,lon){
+  const id=++run; center=L.latLng(lat,lon); spots=[]; loaded=false; render();
+  map.setView(center,15); say('Henter parkeringsplasser …');
+  try{
+    const found=await overpass(lat,lon);
+    if(id!==run)return;
+    spots=found.map(e=>{
+      const t=e.tags||{}, p=e.center||e;
+      return {t,k:kind(t),lat:p.lat,lon:p.lon,d:center.distanceTo([p.lat,p.lon])};
+    }).filter(s=>Number.isFinite(s.lat)).sort((a,b)=>a.d-b.d);
+    loaded=true; render();
+  }catch{ if(id===run)say('Fikk ikke hentet data nå. Vent litt og prøv igjen.'); }
+}
+function render(){
+  layer.clearLayers(); $('list').replaceChildren();
+  if(center)L.circleMarker(center,{radius:6,color:'#fff',weight:3,fillColor:'#0b57b7',fillOpacity:1,interactive:false}).addTo(layer);
+  const on=new Set([...document.querySelectorAll('[data-f][aria-pressed=true]')].map(b=>b.dataset.f));
+  const show=spots.filter(s=>on.has(s.k));
+  if(loaded)say(show.length?`${show.length} av ${spots.length} plasser innen ${(R/1000).toLocaleString('nb')} km. Nærmest først.`:spots.length?`Ingen treff med disse filtrene. ${spots.length} andre plasser er funnet, prøv «Ukjent pris» eller «Betalt».`:'Ingen parkeringsplasser er registrert her. Flytt kartet og søk på nytt.');
+  for(const s of show){
+    const name=s.t.name||TYPE[s.t.parking]||'Parkeringsplass', info=details(s.t);
+    const pop=el('div'); pop.append(el('b',name),el('br'),LABEL[s.k]+(info?' · '+info:''));
+    const m=L.circleMarker([s.lat,s.lon],{radius:10,color:'#fff',weight:2,fillColor:COLOR[s.k],fillOpacity:1}).bindPopup(pop).addTo(layer);
+    const li=el('li'), box=el('div'), b=el('button',name,'name'), a=el('a','Kjør');
+    b.onclick=()=>{map.setView([s.lat,s.lon],17);m.openPopup()};
+    a.href=`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${s.lat},${s.lon}`; a.target='_blank'; a.rel='noopener';
+    a.setAttribute('aria-label','Kjør til '+name);
+    box.append(b,el('span',LABEL[s.k],'tag '+s.k),el('span',(s.d<1000?Math.round(s.d/10)*10+' m':(s.d/1000).toFixed(1).replace('.',',')+' km')+' unna'+(info?' · '+info:'')));
+    li.append(box,a); $('list').append(li);
+  }
+}
+$('filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');render()};
+$('form').onsubmit=async e=>{
+  e.preventDefault(); const id=++run; say('Søker …');
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:$('q').value,format:'json',limit:1,countrycodes:'no','accept-language':'nb'}));
+    if(!r.ok)throw 0;
+    const [p]=await r.json(); if(id!==run)return;
+    p?load(+p.lat,+p.lon):say('Fant ikke stedet. Prøv med by i tillegg.');
+  }catch{if(id===run)say('Søket svarte ikke. Prøv igjen om litt.')}
+};
+$('gps').onclick=()=>{
+  if(!navigator.geolocation)return say('Nettleseren støtter ikke posisjon. Søk etter en adresse.');
+  const id=++run; say('Finner posisjonen din …');
+  navigator.geolocation.getCurrentPosition(p=>{if(id===run)load(p.coords.latitude,p.coords.longitude)},()=>{if(id===run)say('Fikk ikke posisjonen. Gi tilgang i nettleseren, eller søk etter en adresse.')},{enableHighAccuracy:true,timeout:12000});
+};
+$('here').onclick=()=>{const c=map.getCenter();map.getZoom()<11?say('Zoom inn på et sted først.'):load(c.lat,c.lng)};
+}
+</script>
+</body>
+</html>
