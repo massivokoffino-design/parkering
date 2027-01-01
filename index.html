@@ -27,12 +27,12 @@ main{position:relative;height:100dvh;overflow:hidden}
 header{position:absolute;z-index:3;top:0;left:0;right:0;padding:calc(var(--top) + 10px) 0 0;pointer-events:none}
 header>*{pointer-events:auto}
 h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-form{display:flex;align-items:center;margin:0 12px;height:52px;background:var(--bg);border-radius:26px;box-shadow:var(--shade)}
-form:focus-within{outline:3px solid #ffc933}
+#form{display:flex;align-items:center;margin:0 12px;height:52px;background:var(--bg);border-radius:26px;box-shadow:var(--shade)}
+#form:focus-within{outline:3px solid #ffc933}
 #q{flex:1;height:100%;border:0;background:none;outline:0;padding:0 16px 0 0;font-size:17px;appearance:none}
 #q::placeholder{color:var(--mut);opacity:1}
-form button{width:50px;height:52px;display:grid;place-items:center;color:var(--blue);border-radius:26px;flex:none}
-@media(prefers-color-scheme:dark){form button{color:#8dbdff}}
+#form button{width:50px;height:52px;display:grid;place-items:center;color:var(--blue);border-radius:26px;flex:none}
+@media(prefers-color-scheme:dark){#form button{color:#8dbdff}}
 #hits{margin:8px 12px 0;max-height:50dvh;overflow-y:auto;background:var(--bg);border-radius:18px;box-shadow:0 8px 28px #0006}
 #hits li{padding:11px 18px;min-height:52px;cursor:pointer;border-top:1px solid var(--line)}
 #hits li:first-child{border:0}
@@ -52,7 +52,7 @@ header #maperr{pointer-events:none;margin:4px 12px 0;padding:10px 14px;border-ra
 #gps{position:absolute;z-index:1;right:12px;bottom:calc(var(--sheet) + 14px);width:54px;height:54px;border-radius:50%;background:var(--bg);color:var(--blue);display:grid;place-items:center;box-shadow:var(--shade);transition:bottom .25s}
 @media(prefers-color-scheme:dark){#gps{color:#8dbdff}}
 aside{position:absolute;z-index:2;left:0;right:0;bottom:0;height:var(--sheet);background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -3px 16px #0b1a3038;display:flex;flex-direction:column;overflow:hidden;transition:height .25s;contain:layout paint}
-.full #gps{visibility:hidden}
+.full #gps{visibility:hidden}@media(max-width:799px){.filling #gps,.filling .filters,.filling #here{visibility:hidden}}
 .drag aside,.drag #gps,.drag .leaflet-bottom{transition:none}
 #head{flex:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding-bottom:12px}
 #grip{display:block;width:100%;height:24px;position:relative}
@@ -78,11 +78,33 @@ em{font-style:normal}em.old{color:var(--tpart);font-weight:600}
 #detail dt{color:var(--mut)}#detail dd{margin:0;overflow-wrap:anywhere}
 #detail .drive{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:26px;background:var(--blue);color:#fff;font-weight:650;font-size:17px;text-decoration:none}
 #close{position:absolute;right:12px;top:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);z-index:1}
+#add{position:absolute;right:12px;top:16px;min-height:44px;padding:0 15px 0 11px;border-radius:22px;background:var(--soft);display:flex;align-items:center;gap:5px;font-weight:600;font-size:15px}
+#add svg{width:18px;height:18px}#sum{padding-right:112px}
+.line{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;border-radius:24px;border:1.5px solid var(--line);font-weight:600;font-size:16px}
+.line.red{color:var(--tpaid)}.line.main{background:var(--blue);border:0;color:#fff}
+.mine{color:var(--tfree);font-weight:600}
+#place{display:none;padding:0 18px}#place p{margin:0 0 10px;font-size:16px}#place div{display:flex;gap:10px}#place .line{margin:0}
+.adding #place{display:block}.adding #sum,.adding #add,.adding #gps,.adding #here{display:none!important}.adding #list{visibility:hidden}.adding #grip{pointer-events:none}
+#pin{display:none;position:absolute;z-index:1;left:50%;translate:-50% -100%;pointer-events:none;color:var(--blue)}#pin svg{width:46px;height:46px;fill:var(--blue);stroke:#fff;stroke-width:1.500;filter:drop-shadow(0 2px 3px #0007)}
+.adding #pin{display:block}
+.form{display:grid;gap:14px;margin-top:12px}
+fieldset{border:0;margin:0;padding:0}legend,.form label>b{display:block;padding:0;margin-bottom:6px;font-weight:600;font-size:15px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick label{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:4px 8px;border-radius:12px;background:var(--soft);font-weight:550;font-size:15px;border:2px solid transparent}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0}
+.pick label:has(:checked){border-color:var(--blue);background:light-dark(#e1ecfb,#1d3a66)}.pick label:has(:focus-visible){outline:3px solid #ffc933}
+.form .text,.form input[type=time]{width:100%;min-height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;appearance:none}
+textarea.text{font-family:inherit;color:inherit;padding:10px 12px!important;min-height:72px!important;resize:vertical}
+.hours{display:grid;gap:8px}.hours div{display:grid;grid-template-columns:96px 1fr auto 1fr;gap:8px;align-items:center}
+.hours label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}.hours label input{width:20px;height:20px;accent-color:var(--blue)}
+.err{margin:0;color:var(--tpaid);font-weight:600}.err:empty{display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mylist li{display:block;border-top:1px solid var(--line)}#mylist button{width:100%;text-align:start;padding:11px 0;min-height:52px}#mylist span{display:block;color:var(--mut);font-size:14px}
 .note{margin:0;padding:12px 18px 0;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
 #detail .note{padding:12px 0 0;border:0}
 .p{display:grid!important;place-items:center;border-radius:6px;border:2px solid #fff;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 1px 4px #0006}
 .p.free{background-color:var(--free)}.p.part{background-color:var(--part)}.p.paid{background-color:var(--paid)}.p.unk{background-color:var(--unk)}
-.far .p{font-size:0;border:0;box-shadow:none;border-radius:50%;background-clip:content-box;padding:8px}
+.far .p:not(.own){font-size:0;border:0;box-shadow:none;border-radius:50%;background-clip:content-box;padding:8px}
 .far .p.street{display:none!important}
 .leaflet-container{background:#eef1f4;font:inherit}.leaflet-tile-pane{opacity:.55}
 .leaflet-bottom{bottom:var(--sheet);transition:bottom .25s}
@@ -118,10 +140,13 @@ h1{position:static;width:auto;height:auto;clip-path:none;color:#fff;font-size:22
 <button id="here" hidden>Søk i dette området</button>
 <p id="maperr" role="alert" hidden>Kartet blir blokkert her. Åpne siden fra nettadressen i Safari eller Chrome, ikke fra filen i chatten.</p>
 </header>
+<div id="pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 23C12 23 4.500 15 4.500 9.500a7.500 7.500 0 0 1 15 0C19.500 15 12 23 12 23z"/></svg></div>
 <button id="gps" aria-label="Finn parkering nær meg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v3.5M12 18.500V22M2 12h3.500M18.500 12H22"/></svg></button>
 <aside id="sheet">
 <div id="head"><button id="grip" aria-label="Vis mer eller mindre av listen"></button>
+<div id="place"><p id="placetext">Flytt kartet så spissen står på plassen.</p><div><button class="line" id="placeno">Avbryt</button><button class="line main" id="placeyes">Plassen er her</button></div></div>
 <div id="sum"><p id="status" role="status">Finn parkering</p><p id="sub">Trykk på kartet, søk, eller bruk knappen for «nær meg».</p></div></div>
+<button id="add" aria-label="Legg til en plass som mangler"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ny plass</button>
 <button id="close" aria-label="Tilbake til listen" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <div id="detail" hidden></div>
 <ul id="list"></ul>
@@ -154,17 +179,19 @@ map.on('zoomend',size); size();
 let tap=0, fetched='', spots=[], center=null, run=0, loaded=false;
 const say=(t,sub='',busy=false)=>{$('status').textContent=t;$('sub').textContent=sub;$('app').classList.toggle('busy',busy);if(state==='peek')snap('peek')};
 // --- the sheet at the bottom: peek, half, full, or as tall as the chosen place needs ---
-let state='peek', sel=null, looked=false;
+let editing=false, panel=false, state='peek', sel=null, looked=false;
 const wide=()=>innerWidth>=800, tall=()=>$('app').clientHeight;
+function natural(){const d=$('detail');d.style.flex='none';const h=d.offsetHeight;d.style.flex='';return h}
 function heightOf(x){
   const low=parseFloat(getComputedStyle($('list')).paddingBottom)-12||0;
   if(x==='peek')return $('head').offsetHeight+low;
+  if(x==='form')return Math.min(tall()-document.querySelector('form').getBoundingClientRect().bottom-10,$('head').offsetHeight+natural());
   if(x==='full')return tall()-document.querySelector('.filters').getBoundingClientRect().bottom;
-  if(x==='detail'){const d=$('detail');d.style.flex='none';const h=d.offsetHeight;d.style.flex='';return Math.min($('head').offsetHeight+h,tall()*.62)}
+  if(x==='detail')return Math.min($('head').offsetHeight+natural(),tall()*.66);
   return Math.round(tall()*.44);
 }
 function setSheet(h){$('app').style.setProperty('--sheet',h+'px')}
-function snap(x){state=x;$('app').classList.toggle('full',x==='full');$('grip').setAttribute('aria-expanded',x!=='peek');setSheet(heightOf(x))}
+function snap(x){state=x;$('app').classList.toggle('full',x==='full');$('app').classList.toggle('filling',x==='form');$('grip').setAttribute('aria-expanded',x!=='peek');setSheet(heightOf(x))}
 // the part of the map that is not covered
 function pads(){return wide()?[0,0]:[document.querySelector('.filters').getBoundingClientRect().bottom,Math.min(heightOf(state),tall()*.62)]}
 function focusOn(ll,z){const [a,b]=pads();map.setView(map.unproject(map.project(ll,z).add([0,(b-a)/2]),z),z,{animate:false})}
@@ -172,7 +199,7 @@ function visibleCentre(){const [a,b]=pads(),m=map.getSize();return map.container
 {
   let from=null;
   const head=$('head');
-  head.onpointerdown=e=>{if(wide())return;from={y:e.clientY,h:$('sheet').offsetHeight,moved:false,t:e.timeStamp,last:e.clientY,v:0};head.setPointerCapture(e.pointerId)};
+  head.onpointerdown=e=>{if(wide()||editing||e.target.closest('#place'))return;from={y:e.clientY,h:$('sheet').offsetHeight,moved:false,t:e.timeStamp,last:e.clientY,v:0};head.setPointerCapture(e.pointerId)};
   head.onpointermove=e=>{
     if(!from)return; const dy=from.y-e.clientY; if(!from.moved&&Math.abs(dy)<6)return;
     from.moved=true; $('app').classList.add('drag');
@@ -182,11 +209,11 @@ function visibleCentre(){const [a,b]=pads(),m=map.getSize();return map.container
   head.onpointerup=head.onpointercancel=e=>{
     if(!from)return; const {moved,v}=from, h=$('sheet').offsetHeight; from=null; $('app').classList.remove('drag');
     if(!moved){if(e.type==='pointerup')cycle();return}
-    if(sel){h<heightOf('detail')-60||v<-.5?choosePlace(null):snap(h>heightOf('detail')+80?'full':'detail');return}
+    if(sel||panel){h<heightOf('detail')-60||v<-.5?choosePlace(null):snap(h>heightOf('detail')+80?'full':'detail');return}
     const steps=['peek','half','full'], near=steps.reduce((a,b)=>Math.abs(heightOf(b)-h)<Math.abs(heightOf(a)-h)?b:a), i=steps.indexOf(near);
     snap(v>.5?steps.find(x=>heightOf(x)>h)||'full':v<-.5?[...steps].reverse().find(x=>heightOf(x)<h)||'peek':near);
   };
-  const cycle=()=>sel?choosePlace(null):snap(state==='peek'?'half':state==='half'?'full':'half');
+  const cycle=()=>sel||panel?choosePlace(null):snap(state==='peek'?'half':state==='half'?'full':'half');
   $('grip').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cycle()}};
   addEventListener('resize',()=>{snap(state);map.invalidateSize()});
 }
@@ -259,7 +286,7 @@ function toSpots(e){
     const own={street:true,parking:'street_side',name:t.name?t.name+' (gate)':''};
     for(const k of ['fee','fee:conditional','maxstay','maxstay:conditional','charge','access'])if(get(':'+k))own[k]=get(':'+k);
     const moved=shift(line,side==='right'?4:-4);
-    out.push({t:own,line:moved,mid:moved[moved.length>>1]});
+    out.push({t:own,side,line:moved,mid:moved[moved.length>>1]});
   }
   return out;
 }
@@ -361,7 +388,7 @@ function setNow(x,now=new Date()){
 }
 // follows the clock while the page is open; waits if a price box is being read
 function tick(){
-  if(!spots.length||$('app').classList.contains('drag'))return;
+  if(!spots.length||$('app').classList.contains('drag')||editing||panel)return;
   const before=spots.map(x=>x.label+x.until).join();
   spots.forEach(x=>setNow(x));
   if(spots.map(x=>x.label+x.until).join()!==before){const y=$('list').scrollTop;render();$('list').scrollTop=y}
@@ -390,17 +417,21 @@ async function load(lat,lon,zoom=17){
   try{
     const found=await overpass(lat,lon,id);
     if(id!==run)return;
-    spots=found.flatMap(e=>toSpots(e).map(s=>({...s,...changed(e)}))).map(s=>{
+    spots=found.flatMap(e=>toSpots(e).map(s=>({...s,...changed(e),id:e.type[0]+e.id+(s.side||''),stamp:e.timestamp}))).concat(ownSpots()).map(s=>{
       const p=L.latLng(s.mid), near=Math.min(...[p,...(s.line||s.area?.flat()||[])].map(q=>center.distanceTo(q)));
-      return setNow({...s,lat:p.lat,lon:p.lng,d:near});
+      return setNow(withMine({...s,lat:p.lat,lon:p.lng,d:near}));
     }).filter(s=>s.d<=R+50).sort((a,b)=>a.d-b.d);
     loaded=true; render();
-  }catch{ if(id===run)say('Fikk ikke hentet parkering','Vent litt og prøv igjen.'); }
+  }catch{
+    if(id!==run)return;
+    spots=ownSpots().map(s=>setNow(withMine({...s,lat:s.mid[0],lon:s.mid[1],d:center.distanceTo(s.mid)}))).filter(s=>s.d<=R+50).sort((a,b)=>a.d-b.d);
+    render(); say('Fikk ikke hentet parkering',spots.length?'Viser bare plassene du har lagt til. Prøv igjen om litt.':'Vent litt og prøv igjen.');
+  }
 }
 const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.500 18-3-7.500L3 10.500z"/></svg>';
 const nameOf=s=>s.t.name||TYPE[s.t.parking]||'Parkeringsplass';
 const far=s=>(s.d<1000?Math.round(s.d/10)*10+' m':(s.d/1000).toFixed(1).replace('.',',')+' km')+' unna';
-const dated=s=>s.when?el('em',`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`,isOld(s.when)?'old':''):'Ukjent dato';
+const dated=s=>s.mine?el('em','Du sjekket '+s.when.toLocaleDateString('nb',{day:'numeric',month:'short',year:'numeric'})+(isOld(s.when)?' (gammelt)':''),isOld(s.when)?'old':'mine'):s.when?el('em',`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`,isOld(s.when)?'old':''):'Ukjent dato';
 // "Gratis nå, til kl. 20:00" on one line
 const nowText=s=>s.until?s.label+', '+s.until.replace(/^Gratis /,s.k==='part'?'gratis ':''):s.label;
 function driveLink(s,cls){
@@ -408,10 +439,134 @@ function driveLink(s,cls){
   a.href=`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${s.lat},${s.lon}`; return a;
 }
 function mark(s,on){s?.shape?.setStyle(s.area?{weight:on?6:3,fillOpacity:on?.55:.32}:{weight:on?12:7});if(on)s?.shape?.bringToFront()}
+// --- what the user has seen for themselves; kept in this browser only ---
+const KEY='parkering-mine-v1', text=(x,n)=>typeof x==='string'?x.slice(0,n):'';
+function clean(all){
+  const out={};
+  for(const [id,x] of Object.entries(all&&typeof all==='object'?all:{})){
+    const at=new Date(x?.at), lat=+x?.lat, lon=+x?.lon;
+    if(!/^[nwrx]\d+(left|right)?$/.test(id)||isNaN(at)||!(Math.abs(lat)<=90)||!(Math.abs(lon)<=180))continue;
+    const fee=['same','no','yes'].includes(x.fee)||(typeof x.fee==='string'&&readHours(x.fee))?x.fee:'same';
+    out[id]={at:at.toISOString(),fee,lat,lon,name:text(x.name,80),price:text(x.price,80),max:text(x.max,40),note:text(x.note,300)};
+  }
+  return out;
+}
+let store={};
+try{store=clean(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+function keepStore(next){
+  try{localStorage.setItem(KEY,JSON.stringify(next));store=next;navigator.storage?.persist?.().catch(()=>{});return true}catch{return false}
+}
+const ownSpots=()=>Object.entries(store).filter(([id])=>id[0]==='x').map(([id,x])=>({id,own:true,t:{name:x.name},mid:[x.lat,x.lon]}));
+// lays the user's own information over what the map says
+function withMine(s){
+  const base=s.base||s.t, was=s.mapWhen!==undefined?s.mapWhen:s.when, x=store[s.id];
+  Object.assign(s,{base,mapWhen:was??null,t:base,when:was??null,mine:null});
+  if(!x)return s;
+  const t={...base};
+  if(x.fee!=='same'){
+    for(const k of ['fee:conditional','parking:condition','parking:condition:default','parking:condition:time_interval','charge','description'])delete t[k];
+    t.fee=x.fee;
+  }
+  if(x.price){t.charge=x.price;delete t.description}
+  if(x.max){t.maxstay=x.max;delete t['maxstay:conditional']}
+  if(x.name&&s.own)t.name=x.name;
+  return Object.assign(s,{t,when:new Date(x.at),mine:x});
+}
+function myButtons(s){
+  const b=el('button',s.mine?'Oppdater igjen':'Har du vært her? Oppdater info','line'); b.onclick=()=>edit(s);
+  if(!s.mine)return [b];
+  const d=el('button',s.own?'Slett plassen':'Fjern min oppdatering','line red');
+  d.onclick=()=>{
+    if(!d.dataset.sure){d.dataset.sure=1;d.textContent='Trykk igjen for å slette';return}
+    const next={...store}; delete next[s.id]; if(!keepStore(next))return;
+    if(s.own){spots=spots.filter(x=>x!==s);choosePlace(null);render()}
+    else{setNow(withMine(s));turnOn(s.k);render()}
+  };
+  return [b,d];
+}
+function turnOn(k){document.querySelector(`[data-f=${k}]`).setAttribute('aria-pressed','true')}
+function edit(s){
+  choosePlace(s); editing=true;
+  const x=s.mine||{}, known=s.base.fee||s.base.charge||s.base['parking:condition:time_interval'];
+  const f=el('form','','form'); f.noValidate=true;
+  f.innerHTML=`<label ${s.own?'':'hidden'}><b>Navn</b><input class="text" name="name" maxlength="80" placeholder="For eksempel Skogsveien ved skolen"></label>
+<fieldset><legend>Hvordan er det?</legend><div class="pick">
+<label ${s.own||!known?'hidden':''}><input type="radio" name="fee" value="same">Stemmer fortsatt</label>
+<label><input type="radio" name="fee" value="no">Gratis hele tiden</label>
+<label><input type="radio" name="fee" value="hours">Gratis til visse tider</label>
+<label><input type="radio" name="fee" value="yes">Betalt</label></div></fieldset>
+<fieldset class="hours" hidden><legend>Når må man betale?</legend>
+${[['Mo-Fr','Man–fre','08:00','17:00',1],['Sa','Lørdag','08:00','15:00',0],['Su','Søndag','08:00','17:00',0]].map(([d,n,a,b,c])=>`<div data-d="${d}"><label><input type="checkbox" ${c?'checked':''}>${n}</label><input type="time" value="${a}" aria-label="${n} fra"><span>til</span><input type="time" value="${b}" aria-label="${n} til"></div>`).join('')}</fieldset>
+<div class="two"><label><b>Maks tid</b><input class="text" name="max" maxlength="40" placeholder="3 timer"></label><label><b>Pris</b><input class="text" name="price" maxlength="80" placeholder="36 kr per time"></label></div>
+<label><b>Notat</b><textarea class="text" name="note" maxlength="300" placeholder="For eksempel: husk p-skive"></textarea></label>
+<p class="err" role="alert"></p><button class="line main" style="margin:0">Lagre</button>`;
+  const q=(x)=>f.querySelector(x), hours=x.fee&&!['same','no','yes'].includes(x.fee);
+  for(const k of ['name','max','price','note'])f.elements[k].value=x[k]||'';
+  const first=hours?'hours':x.fee||''; if(first&&!q(`[value=${first}]`).closest('label').hidden)q(`[value=${first}]`).checked=true;
+  if(hours)for(const row of f.querySelectorAll('[data-d]')){
+    const m=x.fee.split('; ').find(p=>p.startsWith(row.dataset.d+' ')), [c,a,b]=row.querySelectorAll('input'); c.checked=!!m;
+    if(m)[a.value,b.value]=m.split(' ')[1].split('-');
+  }
+  const sync=()=>{q('.hours').hidden=q('[name=fee]:checked')?.value!=='hours';snap('form')};
+  f.onchange=e=>{if(e.target.name==='fee'){q('.err').textContent='';sync()}};
+  f.onsubmit=e=>{
+    e.preventDefault(); const err=m=>{q('.err').textContent=m;snap('form');q('.err').scrollIntoView({block:'nearest'})};
+    let fee=q('[name=fee]:checked')?.value; if(!fee)return err('Velg om plassen er gratis eller betalt.');
+    if(fee==='hours'){
+      const on=[...f.querySelectorAll('[data-d]')].filter(row=>row.querySelector('input').checked);
+      if(!on.length)return err('Velg minst én dag med avgift.');
+      const parts=on.map(row=>{const [,a,b]=row.querySelectorAll('input');return a.value&&b.value&&a.value!==b.value?`${row.dataset.d} ${a.value}-${b.value}`:''});
+      if(parts.includes(''))return err('Fyll inn både start og slutt.');
+      fee=parts.join('; ');
+    }
+    const v=k=>f.elements[k].value.trim();
+    const entry={at:new Date().toISOString(),fee,lat:s.lat,lon:s.lon,name:s.own?v('name')||'Min plass':nameOf(s),price:v('price'),max:v('max'),note:v('note')};
+    if(!keepStore({...store,[s.id]:entry}))return err('Nettleseren lot meg ikke lagre. Er du i privat modus?');
+    const fresh=s.fresh; delete s.fresh; editing=false; setNow(withMine(s)); turnOn(s.k);
+    if(!fresh){render();reveal(s);return}
+    if(!center||center.distanceTo([s.lat,s.lon])>R)return load(s.lat,s.lon,Math.max(map.getZoom(),16));
+    s.d=center.distanceTo([s.lat,s.lon]); spots=[...spots,s].sort((a,b)=>a.d-b.d); render(); choosePlace(s); reveal(s);
+  };
+  $('detail').replaceChildren(el('h2',s.fresh?'Ny plass':nameOf(s)),f,el('p','Lagres bare på denne enheten.','note')); $('detail').scrollTop=0; sync();
+}
+// --- adding a place the map does not have ---
+function adding(on){
+  $('app').classList.toggle('adding',on); snap('peek'); if(!on)return;
+  $('placetext').textContent='Flytt kartet så spissen står på plassen.';
+  const [a,b]=pads(); $('pin').style.top=(a+tall()-b)/2+'px'; if(wide())$('pin').style.left='calc(50% + 200px)'; else $('pin').style.left='';
+}
+$('add').onclick=()=>{clearTimeout(tap);choosePlace(null,true);adding(true)};
+$('placeno').onclick=()=>{adding(false);snap(spots.length?'half':'peek')};
+$('placeyes').onclick=()=>{
+  if(map.getZoom()<15){$('placetext').textContent='Zoom lenger inn først, så plassen havner riktig.';snap('peek');return}
+  const c=visibleCentre(); adding(false);
+  edit({id:'x'+Date.now(),own:true,fresh:true,t:{},base:{},lat:c.lat,lon:c.lng,mid:[c.lat,c.lng],d:0,k:'unk',label:''});
+};
+// everything saved here, with a backup to copy
+function showMine(){
+  choosePlace(null,true); panel=true;
+  $('detail').hidden=$('close').hidden=false; $('sum').hidden=$('list').hidden=$('add').hidden=true;
+  const ul=el('ul'); ul.id='mylist';
+  for(const [,x] of Object.entries(store).sort((a,b)=>b[1].at.localeCompare(a[1].at))){
+    const li=el('li'), b=el('button'); b.append(el('b',x.name||'Plass'),el('span','Du sjekket '+new Date(x.at).toLocaleDateString('nb',{day:'numeric',month:'long',year:'numeric'})));
+    b.onclick=()=>load(x.lat,x.lon,18); li.append(b); ul.append(li);
+  }
+  const copy=el('button','Kopier sikkerhetskopi','line'), box=el('textarea','','text'), take=el('button','Hent inn kopi','line'), msg=el('p','','err');
+  box.placeholder='Lim inn en sikkerhetskopi her'; box.setAttribute('aria-label','Sikkerhetskopi'); box.style.cssText='width:100%;margin-top:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:16px system-ui';
+  copy.onclick=async()=>{const t=JSON.stringify(store);try{await navigator.clipboard.writeText(t);copy.textContent='Kopiert. Lim den inn i et notat.'}catch{box.value=t;box.select()}};
+  take.onclick=()=>{
+    let got={}; try{got=clean(JSON.parse(box.value))}catch{}
+    if(!Object.keys(got).length){msg.textContent='Fant ingen gyldig kopi i feltet.';return}
+    const next={...store}; for(const [id,x] of Object.entries(got))if(!next[id]||next[id].at<x.at)next[id]=x;
+    if(!keepStore(next)){msg.textContent='Nettleseren lot meg ikke lagre.';return}
+    if(center)load(center.lat,center.lng,map.getZoom());else{render();showMine()}
+  };
+  $('detail').replaceChildren(el('h2','Mine opplysninger'),el('p','Lagres bare på denne enheten. Ta en kopi hvis du vil være trygg på å beholde dem.'),ul,copy,box,take,msg); $('detail').scrollTop=0; snap('form');
+}
 // shows one place in the sheet, or the list again
 function choosePlace(s,quiet){
-  const had=sel; mark(sel,false); sel=s;
-  $('detail').hidden=$('close').hidden=!s; $('sum').hidden=$('list').hidden=!!s;
+  const had=sel||panel; mark(sel,false); sel=s; editing=panel=false;
+  $('detail').hidden=$('close').hidden=!s; $('sum').hidden=$('list').hidden=$('add').hidden=!!s;
   if(!s){if(had&&!quiet)snap('half');return}
   mark(s,true);
   const dl=el('dl'), notes=[];
@@ -421,7 +576,7 @@ function choosePlace(s,quiet){
   }
   const line=el('p',far(s)+' · '); line.append(dated(s));
   const go=driveLink(s,'drive'); go.append('Kjør hit');
-  $('detail').replaceChildren(el('h2',nameOf(s)),el('p',nowText(s),'now '+s.k),line,...notes.map(x=>el('p',x)),dl,go,el('p','Datoen gjelder siste endring i kartet, ikke nødvendigvis prisen. Skiltet gjelder alltid.','note'));
+  $('detail').replaceChildren(el('h2',nameOf(s)),el('p',nowText(s),'now '+s.k),line,...(s.mine?.note?[el('p','Notat: '+s.mine.note)]:[]),...(s.mine&&s.stamp&&new Date(s.stamp)>s.when?[el('p','Kartet er endret etter at du sjekket.')]:[]),...notes.map(x=>el('p',x)),dl,go,...myButtons(s),el('p',s.own?'Du har lagt til denne plassen selv. Skiltet gjelder alltid.':'Datoen gjelder siste endring i kartet, ikke nødvendigvis prisen. Skiltet gjelder alltid.','note'));
   $('detail').scrollTop=0;
   snap('detail');
 }
@@ -442,10 +597,10 @@ function render(){
   for(const s of show){
     const name=nameOf(s), c=COLOR[s.k];
     s.shape=s.area?L.polygon(s.area,{color:c,weight:3,fillColor:c,fillOpacity:.32,bubblingMouseEvents:false}):s.line?L.polyline(s.line,{color:c,weight:7,opacity:.9,bubblingMouseEvents:false}):null;
-    const pickIt=()=>{clearTimeout(tap);choosePlace(s);reveal(s)};
+    const pickIt=()=>{clearTimeout(tap);if(editing||$('app').classList.contains('adding'))return;choosePlace(s);reveal(s)};
     if(s.line)L.polyline(s.line,{color:'#fff',weight:11,interactive:false}).addTo(layer);
     s.shape?.addTo(layer).on('click',pickIt);
-    L.marker([s.lat,s.lon],{icon:L.divIcon({className:'p '+s.k+(s.t.street?' street':''),html:'P',iconSize:[26,26]}),keyboard:false,title:name}).on('click',pickIt).addTo(layer);
+    L.marker([s.lat,s.lon],{icon:L.divIcon({className:'p '+s.k+(s.t.street?' street':'')+(s.own?' own':''),html:'P',iconSize:[26,26]}),keyboard:false,title:name}).on('click',pickIt).addTo(layer);
     const li=el('li'), b=el('button','','open'), line=el('span',far(s)+' · '), few=details(s.t).filter(x=>!/^(Pris|Avgift)/.test(x)&&x.length<45);
     line.append(dated(s));
     b.append(el('b',name),el('span',nowText(s),'now '+s.k),line,...(few.length?[el('span',few.join(' · '))]:[]));
@@ -454,6 +609,8 @@ function render(){
     li.append(b,a); rows.push(li);
   }
   if(rows.length)rows.push(el('li','Datoen gjelder siste endring i kartet, ikke nødvendigvis prisen. Skiltet gjelder alltid.','note'));
+  const mine=Object.keys(store).length;
+  if(mine){const li=el('li'), b=el('button',`Mine opplysninger (${mine})`,'line');b.style.marginTop=0;b.onclick=showMine;li.append(b);rows.push(li)}
   $('list').append(...rows);
   if(keep&&show.includes(keep)){const old=state;choosePlace(keep);if(old==='full')snap('full')}else if(keep)choosePlace(null);
 }
@@ -534,7 +691,8 @@ $('gps').onclick=()=>{
 // and a tap beside a chosen place only goes back to the list
 map.on('click',e=>{
   clearTimeout(tap);
-  if(sel)return choosePlace(null);
+  if(editing||$('app').classList.contains('adding'))return;
+  if(sel||panel)return choosePlace(null);
   tap=setTimeout(()=>{
     const z=map.getZoom();
     if(z<12){focusOn(e.latlng,Math.min(z+4,14));say('Trykk en gang til','Da velger du nøyaktig sted.')}
@@ -545,7 +703,8 @@ map.on('dblclick zoomstart dragstart',()=>clearTimeout(tap));
 // offer a new search once the map has been moved well away from the last one
 map.on('moveend',()=>$('here').hidden=!center||map.getZoom()<13||visibleCentre().distanceTo(center)<R*.5);
 $('here').onclick=()=>{const c=visibleCentre();load(c.lat,c.lng,Math.max(map.getZoom(),15))};
-$('close').onclick=()=>choosePlace(null);
+$('close').onclick=()=>{const s=sel;editing&&s&&!s.fresh?choosePlace(s):choosePlace(null)};
+render();
 snap('peek');
 }
 </script>
