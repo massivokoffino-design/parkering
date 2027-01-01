@@ -220,12 +220,21 @@ function render(){
 $('filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');render()};
 $('form').onsubmit=async e=>{
   e.preventDefault(); const id=++run; say('Søker …');
-  try{
-    const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:$('q').value,format:'json',limit:1,countrycodes:'no','accept-language':'nb'}));
-    if(!r.ok)throw 0;
-    const [p]=await r.json(); if(id!==run)return;
-    p?load(+p.lat,+p.lon):say('Fant ikke stedet. Prøv med by i tillegg.');
-  }catch{if(id===run)say('Søket svarte ikke. Prøv igjen om litt.')}
+  const q=$('q').value.trim();
+  const ask=async(url,args)=>{const r=await fetch(url+'?'+new URLSearchParams(args),{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;return r.json()};
+  const osm=async()=>{const [p]=await ask('https://nominatim.openstreetmap.org/search',{q,format:'json',limit:1,countrycodes:'no','accept-language':'nb'});return p&&[+p.lat,+p.lon]};
+  const address=async()=>{const p=(await ask('https://ws.geonorge.no/adresser/v1/sok',{sok:q,treffPerSide:1})).adresser?.[0]?.representasjonspunkt;return p&&[p.lat,p.lon]};
+  const place=async()=>{const p=(await ask('https://ws.geonorge.no/stedsnavn/v1/navn',{sok:q,utkoordsys:4258,treffPerSide:1})).navn?.[0]?.representasjonspunkt;return p&&[p.nord,p['øst']]};
+  let answered=false;
+  for(const find of /\d/.test(q)?[address,osm,place]:[osm,place,address]){
+    try{
+      const p=await find(); answered=true;
+      if(id!==run)return;
+      if(p&&p.every(Number.isFinite))return load(...p);
+    }catch{}
+    if(id!==run)return;
+  }
+  say(answered?'Fant ikke stedet. Prøv med by i tillegg.':'Søket svarte ikke. Prøv igjen om litt.');
 };
 $('gps').onclick=()=>{
   if(!navigator.geolocation)return say('Nettleseren støtter ikke posisjon. Søk etter en adresse.');
