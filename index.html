@@ -47,6 +47,7 @@ header{position:relative;z-index:2}
 #hits li{display:block;padding:10px 14px;min-height:44px;cursor:pointer}
 #hits li:first-child{border-top:0}
 #hits [aria-selected=true],#hits li:active{background:light-dark(#dfeafa,#1d3557)}
+li em{font-style:normal}li em.old{color:light-dark(#a04300,#ffb169);font-weight:600}
 </style>
 </head>
 <body>
@@ -68,7 +69,7 @@ header{position:relative;z-index:2}
 <p id="status" role="status">Trykk på kartet der du vil parkere, søk etter et sted, eller bruk «Nær meg».</p>
 <ul id="list"></ul>
 <button id="here" style="margin:8px 14px;flex:none">Søk her på kartet</button>
-<p class="note">Kartdata kan være feil eller utdatert. Skiltet på stedet gjelder alltid.</p>
+<p class="note">Datoen gjelder siste endring i kartet, ikke nødvendigvis prisen. Skiltet gjelder alltid.</p>
 </aside>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -95,7 +96,7 @@ tiles.on('tileload',()=>okTiles++).on('tileerror',()=>{
 const layer=L.layerGroup().addTo(map);
 const size=()=>{const z=map.getZoom(),c=map.getContainer().classList;c.toggle('far',z<18)};
 map.on('zoomend',size); size();
-let spots=[], center=null, run=0, loaded=false;
+let fetched='', spots=[], center=null, run=0, loaded=false;
 const say=t=>$('status').textContent=t;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 
@@ -172,7 +173,7 @@ function toSpots(e){
 }
 async function overpass(lat,lon,id){
   const at=`(around:${R},${lat.toFixed(5)},${lon.toFixed(5)})`;
-  const q=`[out:json][timeout:20];(nwr["amenity"="parking"]["access"!~"${SHUT}"]${at};way["highway"][~"^parking:(left|right|both)$"~"^(lane|street_side|on_kerb|half_on_kerb|shoulder|yes)$"]${at};);out geom;`;
+  const q=`[out:json][timeout:20];(nwr["amenity"="parking"]["access"!~"${SHUT}"]${at};way["highway"][~"^parking:(left|right|both)$"~"^(lane|street_side|on_kerb|half_on_kerb|shoulder|yes)$"]${at};);out meta geom;`;
   // the free servers are often busy for a few seconds: take turns, with a pause between rounds
   for(let n=0;n<8&&id===run;n++){
     const s=SERVERS[n%SERVERS.length];
@@ -183,10 +184,24 @@ async function overpass(lat,lon,id){
       if(!r.ok)continue;
       const j=await r.json();
       if(j.remark&&!j.elements.length)continue;
-      return j.elements;
+      fetched=j.osm3s?.timestamp_osm_base||''; return j.elements;
     }catch{}finally{clearTimeout(timer)}
   }
   throw 0;
+}
+// when somebody last checked the place, or else last changed it in OpenStreetMap
+function changed(e){
+  const t=e.tags||{}, check=t['check_date:fee']||t.check_date||t['survey:date'];
+  const day=v=>{const m=/^(\d{4})-(\d\d)/.exec(v||'');return m&&m[2]>0&&m[2]<13?new Date(+m[1],m[2]-1,1):null};
+  const c=day(check), d=day(e.timestamp), use=c&&(!d||c>=d)?c:d;
+  return {when:use,verb:use&&use===c?'Sjekket':'Sist endret'};
+}
+const month=d=>d.toLocaleDateString('nb',{month:'short',year:'numeric'});
+const isOld=d=>Date.now()-d>4*365.25*864e5;
+function fetchedText(){
+  const d=new Date(fetched); if(!fetched||isNaN(d))return '';
+  const today=d.toDateString()===new Date().toDateString();
+  return ` Kartdata fra ${today?'i dag':d.toLocaleDateString('nb',{day:'numeric',month:'short',year:'numeric'})} kl. ${d.toLocaleTimeString('nb',{hour:'2-digit',minute:'2-digit'})}.`;
 }
 async function load(lat,lon,zoom=17){
   const id=++run; center=L.latLng(lat,lon); spots=[]; loaded=false; render();
@@ -194,7 +209,7 @@ async function load(lat,lon,zoom=17){
   try{
     const found=await overpass(lat,lon,id);
     if(id!==run)return;
-    spots=found.flatMap(toSpots).map(s=>{
+    spots=found.flatMap(e=>toSpots(e).map(s=>({...s,...changed(e)}))).map(s=>{
       const p=L.latLng(s.mid), near=Math.min(...[p,...(s.line||s.area?.flat()||[])].map(q=>center.distanceTo(q)));
       return {...s,k:kind(s.t),lat:p.lat,lon:p.lng,d:near};
     }).filter(s=>s.d<=R+50).sort((a,b)=>a.d-b.d);
@@ -206,10 +221,10 @@ function render(){
   if(center)L.circleMarker(center,{radius:6,color:'#fff',weight:3,fillColor:'#0b57b7',fillOpacity:1,interactive:false}).addTo(layer);
   const on=new Set([...document.querySelectorAll('[data-f][aria-pressed=true]')].map(b=>b.dataset.f));
   const show=spots.filter(s=>on.has(s.k));
-  if(loaded)say(show.length?`${show.length} av ${spots.length} plasser innen ${(R/1000).toLocaleString('nb')} km. Nærmest først.`:spots.length?`Ingen treff med disse filtrene. ${spots.length} andre plasser er funnet, prøv «Ukjent pris» eller «Betalt».`:'Ingen parkeringsplasser er registrert her. Flytt kartet og søk på nytt.');
+  if(loaded)say(show.length?`${show.length} av ${spots.length} plasser innen ${(R/1000).toLocaleString('nb')} km. Nærmest først.${fetchedText()}`:spots.length?`Ingen treff med disse filtrene. ${spots.length} andre plasser er funnet, prøv «Ukjent pris» eller «Betalt».`:'Ingen parkeringsplasser er registrert her. Flytt kartet og søk på nytt.');
   for(const s of show){
     const name=s.t.name||TYPE[s.t.parking]||'Parkeringsplass', info=details(s.t);
-    const pop=el('div'); pop.append(el('b',name),el('br'),LABEL[s.k]+(info?' · '+info:''));
+    const pop=el('div'); pop.append(el('b',name),el('br'),LABEL[s.k]+(info?' · '+info:'')); if(s.when)pop.append(el('br'),`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`);
     const li=el('li'), c=COLOR[s.k];
     const shape=s.area?L.polygon(s.area,{color:c,weight:3,fillColor:c,fillOpacity:.32,bubblingMouseEvents:false}):s.line?L.polyline(s.line,{color:c,weight:7,opacity:.9,bubblingMouseEvents:false}):null;
     const m=L.marker([s.lat,s.lon],{icon:L.divIcon({className:'p '+s.k+(s.t.street?' street':''),html:'P',iconSize:[26,26]}),keyboard:false,title:name}).bindPopup(pop).addTo(layer);
@@ -223,7 +238,9 @@ function render(){
     b.onclick=()=>{shape?map.fitBounds(shape.getBounds(),{maxZoom:18,padding:[40,40],animate:false}):map.setView([s.lat,s.lon],18,{animate:false});m.openPopup()};
     a.href=`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${s.lat},${s.lon}`; a.target='_blank'; a.rel='noopener';
     a.setAttribute('aria-label','Kjør til '+name);
-    box.append(b,el('span',LABEL[s.k],'tag '+s.k),el('span',(s.d<1000?Math.round(s.d/10)*10+' m':(s.d/1000).toFixed(1).replace('.',',')+' km')+' unna'+(info?' · '+info:'')));
+    const line=el('span',(s.d<1000?Math.round(s.d/10)*10+' m':(s.d/1000).toFixed(1).replace('.',',')+' km')+' unna · ');
+    line.append(s.when?el('em',`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`,isOld(s.when)?'old':''):'Ukjent dato',info?' · '+info:'');
+    box.append(b,el('span',LABEL[s.k],'tag '+s.k),line);
     li.append(box,a); $('list').append(li);
   }
 }
