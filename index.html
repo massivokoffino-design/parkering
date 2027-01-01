@@ -38,8 +38,8 @@ li a{color:#fff;background:var(--blue);padding:11px 13px;border-radius:8px;text-
 .note{margin:0;padding:8px 14px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
 @media(min-width:800px){main{flex-direction:row-reverse}aside{width:390px;height:auto;border:0;border-right:1px solid var(--line)}}
 .p{display:grid!important;place-items:center;border-radius:6px;border:2px solid #fff;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 1px 4px #0006}
-.far .p{font-size:0;border-radius:50%;transform-origin:center;scale:.55}
-.far .p.street,.mid .p.street{display:none!important}
+.far .p{font-size:0;border:0;box-shadow:none;border-radius:50%;background-clip:content-box;padding:8px}
+.far .p.street{display:none!important}
 li.sel{box-shadow:inset 0 0 0 3px var(--blue)}
 .leaflet-container{background:#eef1f4}.leaflet-tile-pane{opacity:.55}
 </style>
@@ -87,7 +87,7 @@ tiles.on('tileload',()=>okTiles++).on('tileerror',()=>{
   osm.addTo(map);
 });
 const layer=L.layerGroup().addTo(map);
-const size=()=>{const z=map.getZoom(),c=map.getContainer().classList;c.toggle('far',z<16);c.toggle('mid',z===16)};
+const size=()=>{const z=map.getZoom(),c=map.getContainer().classList;c.toggle('far',z<18)};
 map.on('zoomend',size); size();
 let spots=[], center=null, run=0, loaded=false;
 const say=t=>$('status').textContent=t;
@@ -113,7 +113,7 @@ function details(t){
   if(t.maxstay&&!['no','none'].includes(t.maxstay))d.push('Maks tid: '+no(t.maxstay));
   if(t['maxstay:conditional'])d.push('Maks tid: '+no(t['maxstay:conditional']));
   if(t.access==='customers')d.push('Kun for kunder');
-  if(t.description)d.push(t.description.slice(0,200));
+  if(t.description){const i=t.description.search(/pris:/i);d.push(t.description.slice(Math.max(i,0)).replace(/'/g,'').slice(0,160))}
   if(t.capacity)d.push(t.capacity+' plasser');
   return d.join(' · ');
 }
@@ -184,7 +184,7 @@ async function overpass(lat,lon,id){
 }
 async function load(lat,lon){
   const id=++run; center=L.latLng(lat,lon); spots=[]; loaded=false; render();
-  map.setView(center,16); say('Henter parkeringsplasser …');
+  map.setView(center,17); say('Henter parkeringsplasser …');
   try{
     const found=await overpass(lat,lon,id);
     if(id!==run)return;
