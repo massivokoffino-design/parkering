@@ -47,7 +47,7 @@ header{position:relative;z-index:2}
 #hits li{display:block;padding:10px 14px;min-height:44px;cursor:pointer}
 #hits li:first-child{border-top:0}
 #hits [aria-selected=true],#hits li:active{background:light-dark(#dfeafa,#1d3557)}
-li em{font-style:normal}li em.old{color:light-dark(#a04300,#ffb169);font-weight:600}
+li strong{display:block;font-size:15px}li em{font-style:normal}li em.old{color:light-dark(#a04300,#ffb169);font-weight:600}
 </style>
 </head>
 <body>
@@ -61,8 +61,8 @@ li em{font-style:normal}li em.old{color:light-dark(#a04300,#ffb169);font-weight:
 <div id="map"></div>
 <aside>
 <div class="filters" id="filters">
-<button data-f="free" aria-pressed="true">Gratis</button>
-<button data-f="part" aria-pressed="true">Gratis til visse tider</button>
+<button data-f="free" aria-pressed="true">Gratis nå</button>
+<button data-f="part" aria-pressed="true">Gratis til andre tider</button>
 <button data-f="unk" aria-pressed="false">Ukjent pris</button>
 <button data-f="paid" aria-pressed="false">Betalt</button>
 </div>
@@ -189,6 +189,94 @@ async function overpass(lat,lon,id){
   }
   throw 0;
 }
+// --- is it free right now, by the clock on this device? ---
+const DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
+// reads hours such as "Mo-Fr 08:00-20:00; Sa 08:00-15:00"; null when it holds anything else
+function readHours(text){
+  let left=text.trim(); const out=[];
+  if(left==='24/7')return [{days:new Set([0,1,2,3,4,5,6]),times:[[0,1440]],add:false}];
+  const D='(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)', T='\\d{1,2}:\\d\\d\\s*-\\s*\\d{1,2}:\\d\\d';
+  const one=new RegExp(`^(${D}(?:\\s*-\\s*${D})?(?:\\s*,\\s*${D}(?:\\s*-\\s*${D})?)*)?\\s*:?\\s*(off|closed|${T}(?:\\s*,\\s*${T})*)?\\s*(?:([;,])\\s*|$)`);
+  let add=false;
+  while(left){
+    const m=one.exec(left); if(!m||!(m[1]||m[2]))return null;
+    const days=new Set(); let ph=false;
+    for(const part of (m[1]||'Mo-Su').split(',')){
+      const [a,b]=part.split('-').map(x=>x.trim());
+      if(a==='PH'){ph=true;continue} if(b==='PH')return null;
+      for(let i=DAYS.indexOf(a);;i=(i+1)%7){days.add(i);if(!b||i===DAYS.indexOf(b))break}
+    }
+    const times=/off|closed/.test(m[2]||'')?[]:!m[2]?[[0,1440]]:m[2].split(',').map(x=>{
+      const [a,b]=x.split('-').map(y=>{const [h,n]=y.trim().split(':');return h*60+ +n}); return [a,b<=a?b+1440:b];
+    });
+    if(times.some(([a,b])=>a>1440||b>2880))return null;
+    out.push({days,ph,times,add}); add=m[3]===','; left=left.slice(m[0].length);
+  }
+  return out;
+}
+const holidays={};
+function isHoliday(d){
+  const y=d.getFullYear(), key=(m,n)=>m*100+n;
+  if(!holidays[y]){
+    const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b>>2)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c>>2)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;
+    holidays[y]=new Set([key(0,1),key(4,1),key(4,17),key(11,25),key(11,26),...[-3,-2,0,1,39,49,50].map(o=>{const e=new Date(y,(n/31|0)-1,n%31+1+o);return key(e.getMonth(),e.getDate())})]);
+  }
+  return holidays[y].has(key(d.getMonth(),d.getDate()));
+}
+function timesOn(hours,d){
+  // Norwegian signs: public holidays follow the Sunday times, unless the map has its own rule
+  const hol=isHoliday(d), own=hol&&hours.some(r=>r.ph), day=hol?0:d.getDay(); let t=[];
+  for(const r of hours)if(own?r.ph:r.days.has(day))t=r.add?[...t,...r.times]:r.times;
+  return t;
+}
+function within(hours,d){
+  const m=d.getHours()*60+d.getMinutes(), y=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);
+  return timesOn(hours,d).some(([a,b])=>m>=a&&m<b)||timesOn(hours,y).some(([a,b])=>m+1440>=a&&m+1440<b);
+}
+// gives a function that says whether parking costs money at a given time, or null if unknown
+function paidRule(t){
+  const c=t['parking:condition:default']==='free'&&t['parking:condition:time_interval'];
+  if(c){const h=readHours(c);return h&&(d=>within(h,d))}
+  if(t['fee:conditional']){
+    const rules=[]; let left=t['fee:conditional'].trim();
+    while(left){
+      const m=/^(yes|no)\s*@\s*(?:\(([^)]*)\)|([^;()]+))\s*(?:;\s*|$)/.exec(left), h=m&&readHours(m[2]??m[3]);
+      if(!h)return null;
+      rules.push([m[1]==='yes',h]); left=left.slice(m[0].length);
+    }
+    if(t.fee!=='yes'&&t.fee!=='no')return null;
+    return d=>rules.reduce((v,[x,h])=>within(h,d)?x:v,t.fee==='yes');
+  }
+  const h=t.fee&&!['yes','no'].includes(t.fee)&&readHours(t.fee);
+  return h?d=>within(h,d):null;
+}
+function clock(d,now){
+  const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()), gap=Math.round((day(d)-day(now))/864e5);
+  const at=d.toLocaleTimeString('nb',{hour:'2-digit',minute:'2-digit'});
+  return (gap===0?'kl. ':gap===1?'i morgen kl. ':d.toLocaleDateString('nb',{weekday:'long'})+' kl. ')+at;
+}
+// sets kind and label for the present moment
+function setNow(x,now=new Date()){
+  x.k=kind(x.t); x.label=LABEL[x.k]; x.until='';
+  const paid=x.k==='part'&&paidRule(x.t); if(!paid)return x;
+  const is=paid(now), d=new Date(now); d.setSeconds(0,0); d.setMinutes(d.getMinutes()-d.getMinutes()%5);
+  let change=null;
+  for(let i=0;i<2016&&!change;i++){d.setMinutes(d.getMinutes()+5);if(paid(d)!==is)change=new Date(d)}
+  x.k=is?'part':'free'; x.label=is?'Avgift nå':'Gratis nå';
+  if(change)x.until=(is?'Gratis fra ':'Gratis til ')+clock(change,now);
+  if(isHoliday(now))x.until+=(x.until?' ':'')+'(helligdag, sjekk skiltet)';
+  return x;
+}
+// follows the clock while the page is open; waits if a price box is being read
+function tick(){
+  if(!spots.length||document.querySelector('.leaflet-popup'))return;
+  const before=spots.map(x=>x.label+x.until).join();
+  spots.forEach(x=>setNow(x));
+  if(spots.map(x=>x.label+x.until).join()!==before){const y=$('list').scrollTop;render();$('list').scrollTop=y}
+}
+setInterval(tick,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+
 // when somebody last checked the place, or else last changed it in OpenStreetMap
 function changed(e){
   const t=e.tags||{}, check=t['check_date:fee']||t.check_date||t['survey:date'];
@@ -211,7 +299,7 @@ async function load(lat,lon,zoom=17){
     if(id!==run)return;
     spots=found.flatMap(e=>toSpots(e).map(s=>({...s,...changed(e)}))).map(s=>{
       const p=L.latLng(s.mid), near=Math.min(...[p,...(s.line||s.area?.flat()||[])].map(q=>center.distanceTo(q)));
-      return {...s,k:kind(s.t),lat:p.lat,lon:p.lng,d:near};
+      return setNow({...s,lat:p.lat,lon:p.lng,d:near});
     }).filter(s=>s.d<=R+50).sort((a,b)=>a.d-b.d);
     loaded=true; render();
   }catch{ if(id===run)say('Fikk ikke hentet data nå. Vent litt og prøv igjen.'); }
@@ -224,7 +312,7 @@ function render(){
   if(loaded)say(show.length?`${show.length} av ${spots.length} plasser innen ${(R/1000).toLocaleString('nb')} km. Nærmest først.${fetchedText()}`:spots.length?`Ingen treff med disse filtrene. ${spots.length} andre plasser er funnet, prøv «Ukjent pris» eller «Betalt».`:'Ingen parkeringsplasser er registrert her. Flytt kartet og søk på nytt.');
   for(const s of show){
     const name=s.t.name||TYPE[s.t.parking]||'Parkeringsplass', info=details(s.t);
-    const pop=el('div'); pop.append(el('b',name),el('br'),LABEL[s.k]+(info?' · '+info:'')); if(s.when)pop.append(el('br'),`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`);
+    const pop=el('div'); pop.append(el('b',name),el('br'),s.label+(s.until?' · '+s.until:''),...(info?[el('br'),info]:[])); if(s.when)pop.append(el('br'),`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`);
     const li=el('li'), c=COLOR[s.k];
     const shape=s.area?L.polygon(s.area,{color:c,weight:3,fillColor:c,fillOpacity:.32,bubblingMouseEvents:false}):s.line?L.polyline(s.line,{color:c,weight:7,opacity:.9,bubblingMouseEvents:false}):null;
     const m=L.marker([s.lat,s.lon],{icon:L.divIcon({className:'p '+s.k+(s.t.street?' street':''),html:'P',iconSize:[26,26]}),keyboard:false,title:name}).bindPopup(pop).addTo(layer);
@@ -240,7 +328,7 @@ function render(){
     a.setAttribute('aria-label','Kjør til '+name);
     const line=el('span',(s.d<1000?Math.round(s.d/10)*10+' m':(s.d/1000).toFixed(1).replace('.',',')+' km')+' unna · ');
     line.append(s.when?el('em',`${s.verb} ${month(s.when)}${isOld(s.when)?' (gammelt)':''}`,isOld(s.when)?'old':''):'Ukjent dato',info?' · '+info:'');
-    box.append(b,el('span',LABEL[s.k],'tag '+s.k),line);
+    box.append(b,el('span',s.label,'tag '+s.k),...(s.until?[el('strong',s.until)]:[]),line);
     li.append(box,a); $('list').append(li);
   }
 }
