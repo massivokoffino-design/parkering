@@ -42,12 +42,18 @@ li a{color:#fff;background:var(--blue);padding:11px 13px;border-radius:8px;text-
 .far .p.street{display:none!important}
 li.sel{box-shadow:inset 0 0 0 3px var(--blue)}
 .leaflet-container{background:#eef1f4}.leaflet-tile-pane{opacity:.55}
+header{position:relative;z-index:2}
+#hits{position:absolute;left:14px;right:14px;top:calc(100% - 8px);max-height:55vh;flex:none;background:var(--bg);color:var(--ink);border-radius:8px;box-shadow:0 8px 28px #0006}
+#hits li{display:block;padding:10px 14px;min-height:44px;cursor:pointer}
+#hits li:first-child{border-top:0}
+#hits [aria-selected=true],#hits li:active{background:light-dark(#dfeafa,#1d3557)}
 </style>
 </head>
 <body>
 <header>
 <h1>Gratis parkering</h1>
-<form id="form"><input id="q" type="search" placeholder="Adresse eller sted" aria-label="Adresse eller sted" required><button>Søk</button><button type="button" id="gps">Nær meg</button></form>
+<form id="form"><input id="q" type="search" placeholder="Adresse eller sted" aria-label="Adresse eller sted" required autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits"><button>Søk</button><button type="button" id="gps">Nær meg</button></form>
+<ul id="hits" role="listbox" aria-label="Forslag" hidden></ul>
 </header>
 <main>
 <p id="maperr" class="note" role="alert" hidden>Kartet blir blokkert her. Åpne siden fra nettadressen i Safari eller Chrome, ikke fra filen i chatten.</p>
@@ -222,8 +228,57 @@ function render(){
   }
 }
 $('filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');render()};
+// suggestions while typing, from Kartverket's address and place name registers
+const SKIP=/fjord|farled|skipslei|elv|bekk|vann|tjern|hav(?!n)|sund|grunne|skjær|bre$|myr|ås$|fjell|haug|dal$|foss|bukt|vik$|nes$|båe|holme/i, TOWN=/^(by|tettsted|bydel|kommune|tettbebyggelse|bygdelag)/i;
+const nice=w=>w.toLocaleLowerCase('nb').replace(/(^|[\s-])\p{L}/gu,c=>c.toLocaleUpperCase('nb')).replace(/ I /g,' i ');
+let hits=[], pick=-1, typing=0, asked=null;
+const getJSON=async(url,args,signal)=>{const r=await fetch(url+'?'+new URLSearchParams(args),{signal});if(!r.ok)throw 0;return r.json()};
+async function suggest(q,signal){
+  const sok=q.replace(/[,*]+/g,' ').trim().replace(/\s+/g,' ')+'*', number=/\d/.test(q);
+  const [a,p]=await Promise.allSettled([
+    getJSON('https://ws.geonorge.no/adresser/v1/sok',{sok,treffPerSide:number?15:60},signal),
+    number?{navn:[]}:getJSON('https://ws.geonorge.no/stedsnavn/v1/navn',{sok,utkoordsys:4258,treffPerSide:15},signal)]);
+  if(a.status==='rejected'&&p.status==='rejected')throw 0;
+  const streets=(a.value?.adresser||[]).map(x=>({name:number?x.adressetekst:x.adressenavn||x.adressetekst,where:nice(x.poststed||''),lat:x.representasjonspunkt?.lat,lon:x.representasjonspunkt?.lon}));
+  const places=(p.value?.navn||[]).filter(x=>!SKIP.test(x.navneobjekttype||'')).map(x=>({name:x['skrivemåte'],where:[x.navneobjekttype,x.kommuner?.[0]?.kommunenavn].filter(Boolean).join(' i '),town:TOWN.test(x.navneobjekttype||''),lat:x.representasjonspunkt?.nord,lon:x.representasjonspunkt?.['øst']}));
+  // nearest first once the map shows one area
+  if(map.getZoom()>=10){const c=map.getCenter();for(const l of [streets,places])l.sort((x,y)=>c.distanceTo([x.lat||0,x.lon||0])-c.distanceTo([y.lat||0,y.lon||0]))}
+  const seen=new Set();
+  return [...places.filter(x=>x.town).slice(0,3),...streets,...places.filter(x=>!x.town)].filter(x=>{
+    const key=x.name+'|'+x.where;
+    return x.name&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&!seen.has(key)&&seen.add(key);
+  }).slice(0,7);
+}
+function show(list){
+  hits=list; pick=-1; $('hits').hidden=!list.length;
+  $('q').setAttribute('aria-expanded',!!list.length); $('q').removeAttribute('aria-activedescendant');
+  $('hits').replaceChildren(...list.map((x,i)=>{
+    const li=el('li'); li.id='hit'+i; li.setAttribute('role','option'); li.setAttribute('aria-selected','false');
+    li.append(el('b',x.name),el('span',x.where)); li.onclick=()=>choose(x); return li;
+  }));
+}
+function stopTyping(){clearTimeout(typing);asked?.abort();asked=null;show([])}
+function choose(x){stopTyping();$('q').value=x.name+(x.where&&!/ i /.test(x.where)?', '+x.where:'');$('q').blur();load(x.lat,x.lon)}
+$('q').oninput=()=>{
+  clearTimeout(typing); asked?.abort();
+  const q=$('q').value.trim();
+  if(q.length<2)return show([]);
+  typing=setTimeout(async()=>{
+    const c=asked=new AbortController();
+    try{const list=await suggest(q,c.signal);if(c===asked&&!c.signal.aborted)show(list)}catch{if(c===asked)show([])}
+  },250);
+};
+$('q').onkeydown=e=>{
+  if(e.key==='Escape')return stopTyping();
+  if(!hits.length||!['ArrowDown','ArrowUp'].includes(e.key))return;
+  e.preventDefault(); pick=(pick+(e.key==='ArrowDown'?1:-1)+hits.length+(pick<0&&e.key==='ArrowUp'?1:0))%hits.length;
+  [...$('hits').children].forEach((li,i)=>li.setAttribute('aria-selected',i===pick));
+  $('q').setAttribute('aria-activedescendant','hit'+pick); $('hit'+pick).scrollIntoView({block:'nearest'});
+};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('header'))stopTyping()});
 $('form').onsubmit=async e=>{
-  e.preventDefault(); const id=++run; say('Søker …');
+  e.preventDefault(); if(pick>=0)return choose(hits[pick]);
+  stopTyping(); $('q').blur(); const id=++run; say('Søker …');
   const q=$('q').value.trim();
   const ask=async(url,args)=>{const r=await fetch(url+'?'+new URLSearchParams(args),{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;return r.json()};
   const osm=async()=>{const [p]=await ask('https://nominatim.openstreetmap.org/search',{q,format:'json',limit:1,countrycodes:'no','accept-language':'nb'});return p&&[+p.lat,+p.lon]};
